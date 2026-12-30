@@ -1,15 +1,9 @@
 import instance from "@/lib/axios";
+import token from "@/lib/utilities";
 
 /* ========================== */
 /* Auth Functions             */
 /* ========================== */
-
-const registerUser = async (data) => {
-  // { full_name, email, password, role_id, phone?, avatar_url? }
-  return await instance.apiClient.post("/api/v1/auth/register", data, {
-    headers: instance.publicHeaders(),
-  });
-};
 
 const loginUser = async (data) => {
   // { email, password }
@@ -26,9 +20,16 @@ const getProfile = async () => {
 
 const updatePassword = async (data) => {
   // { current_password, new_password }
-  return await instance.apiClient.patch("/api/v1/auth/password/update", data, {
+  const res = await instance.apiClient.patch("/api/v1/auth/password/update", data, {
     headers: instance.defaultHeaders(),
   });
+
+  // The old token stops working after a password change
+  token.setAuthToken(res.data.data.token);
+  token.setUserData(res.data.data.user);
+  token.scheduleAutoLogout();
+
+  return res;
 };
 
 /* ========================== */
@@ -483,7 +484,6 @@ const getReports = async (params = {}) => {
 
 const privateAPI = {
   // Auth
-  registerUser,
   loginUser,
   getProfile,
   updatePassword,

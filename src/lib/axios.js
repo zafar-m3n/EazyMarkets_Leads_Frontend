@@ -1,5 +1,6 @@
 import axios from "axios";
 import { v4 as uuidv4 } from "uuid";
+import token from "@/lib/utilities";
 
 const getAuthToken = () => localStorage.getItem("leadhive.token");
 
@@ -24,6 +25,20 @@ const publicHeaders = () => {
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_LEADHIVE_API_BASEURL,
   timeout: 30000,
+});
+
+apiClient.interceptors.response.use(undefined, (error) => {
+  const sentAuth = error.config?.headers?.Authorization;
+
+  if (error.response?.status === 401 && sentAuth) {
+    // Only the current token counts, so several failed requests at once log out a single time.
+    if (sentAuth === `Bearer ${getAuthToken()}`) token.logout();
+
+    // The login page is showing now, so the old page must not add its own error messages.
+    if (!getAuthToken()) return new Promise(() => {});
+  }
+
+  return Promise.reject(error);
 });
 
 const instance = {

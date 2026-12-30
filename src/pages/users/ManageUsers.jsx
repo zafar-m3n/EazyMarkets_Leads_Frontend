@@ -11,6 +11,7 @@ import UserFormModal from "./components/UserFormModal";
 import Modal from "@/components/ui/Modal";
 import Select from "@/components/form/Select";
 import Spinner from "@/components/ui/Spinner";
+import token from "@/lib/utilities";
 
 const ManageUsers = () => {
   const [users, setUsers] = useState([]);
@@ -212,13 +213,15 @@ const ManageUsers = () => {
                           <IconComponent icon="mdi:pencil" width={20} className="text-gray-800" />
                         </button>
 
-                        <button
-                          onClick={() => confirmDelete(row)}
-                          className="inline-flex items-center px-2 py-1 border border-gray-300 rounded hover:bg-gray-100"
-                          title="Delete"
-                        >
-                          <IconComponent icon="mdi:delete" width={20} className="text-gray-800" />
-                        </button>
+                        {row.id !== token.getUserData()?.id && (
+                          <button
+                            onClick={() => confirmDelete(row)}
+                            className="inline-flex items-center px-2 py-1 border border-gray-300 rounded hover:bg-gray-100"
+                            title="Delete"
+                          >
+                            <IconComponent icon="mdi:delete" width={20} className="text-gray-800" />
+                          </button>
+                        )}
                       </div>
                     );
 

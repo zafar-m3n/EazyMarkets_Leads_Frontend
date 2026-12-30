@@ -1,8 +1,10 @@
 import React from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import token from "@/lib/utilities";
 
 const PrivateRoute = ({ children, allowedRoles }) => {
+  const { pathname } = useLocation();
+
   if (!token.isAuthenticated() || token.isExpired()) {
     token.logout();
     return <Navigate to="/login" replace />;
@@ -10,6 +12,10 @@ const PrivateRoute = ({ children, allowedRoles }) => {
 
   const user = token.getUserData();
   const role = user?.role?.value;
+
+  if (user?.must_change_password && pathname !== "/change-password") {
+    return <Navigate to="/change-password" replace />;
+  }
 
   // ✅ Role-based access control
   if (allowedRoles && !allowedRoles.includes(role)) {

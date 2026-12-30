@@ -14,12 +14,12 @@ const schema = Yup.object().shape({
   email: Yup.string().email("Invalid email").required("Email is required"),
   password: Yup.string().when("isEdit", {
     is: false,
-    then: (s) => s.min(6, "Minimum 6 characters").required("Password is required"),
+    then: (s) => s.trim().min(8, "Minimum 8 characters").required("Password is required"),
     otherwise: (s) =>
       s.test(
         "password-edit-validation",
-        "Minimum 6 characters",
-        (value) => !value || value.trim() === "" || value.trim().length >= 6,
+        "Minimum 8 characters",
+        (value) => !value || value.trim() === "" || value.trim().length >= 8,
       ),
   }),
   role_id: Yup.mixed().required("Role is required"),

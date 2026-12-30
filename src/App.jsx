@@ -3,8 +3,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from "r
 import { ToastContainer } from "react-toastify";
 
 // Auth
-import RegisterPage from "@/pages/auth/RegisterPage";
 import LoginPage from "@/pages/auth/LoginPage";
+import ChangePasswordPage from "@/pages/auth/ChangePasswordPage";
 
 // Dashboards
 import SalesDashboard from "@/pages/dashboard/SalesDashboard";
@@ -46,6 +46,9 @@ import token from "@/lib/utilities";
 import Notification from "@/components/ui/Notification";
 
 const protectedRoutes = [
+  // Any role
+  { path: "/change-password", element: ChangePasswordPage },
+
   // Dashboards
   { path: "/dashboard", element: SalesDashboard, roles: ["sales_rep"] },
   { path: "/admin/dashboard", element: AdminDashboard, roles: ["admin"] },
@@ -78,7 +81,6 @@ const protectedRoutes = [
 ];
 
 const publicRoutes = [
-  { path: "/register", element: RegisterPage },
   { path: "/login", element: LoginPage },
 ];
 

@@ -70,7 +70,7 @@ const LoginPage = () => {
       const status = error.response?.status;
       let msg = "Login failed. Please try again.";
 
-      if (status === 400 || status === 401) {
+      if (status === 400 || status === 401 || status === 429) {
         msg = error.response?.data?.error || "Invalid email or password.";
       } else if (status === 403) {
         msg = "Your account is deactivated. Please contact admin.";
@@ -101,13 +101,6 @@ const LoginPage = () => {
           />
 
           <AccentButton type="submit" loading={isSubmitting} spinner={<Spinner color="white" />} text="Login" />
-
-          <p className="text-center text-sm text-gray-600">
-            Don&apos;t have an account?{" "}
-            <a href="/register" className="text-accent font-medium">
-              Register
-            </a>
-          </p>
         </form>
       </div>
     </AuthLayout>
