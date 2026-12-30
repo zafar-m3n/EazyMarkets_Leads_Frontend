@@ -70,14 +70,6 @@ const formatDateTime = (value) => {
   }
 };
 
-const getLatestAssignment = (lead) => {
-  const assignments = Array.isArray(lead?.LeadAssignments) ? [...lead.LeadAssignments] : [];
-  if (!assignments.length) return null;
-
-  assignments.sort((a, b) => new Date(b.assigned_at).getTime() - new Date(a.assigned_at).getTime());
-  return assignments[0];
-};
-
 const DetailRow = ({ icon, label, value }) => (
   <div className="flex items-start gap-3 py-3">
     <div className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
@@ -161,8 +153,6 @@ const LeadDetailsModal = ({
   const prevLeadId = currentIndex > 0 ? orderedLeadIds[currentIndex - 1] : null;
   const nextLeadId =
     currentIndex >= 0 && currentIndex < orderedLeadIds.length - 1 ? orderedLeadIds[currentIndex + 1] : null;
-
-  const latestAssignment = useMemo(() => getLatestAssignment(lead), [lead]);
 
   const fetchLead = async (targetId) => {
     if (!targetId) return;
@@ -326,7 +316,7 @@ const LeadDetailsModal = ({
 
   const initials = initialsFromName(lead?.first_name, lead?.last_name);
   const fullName = [lead?.first_name, lead?.last_name].filter(Boolean).join(" ").trim() || "Lead Details";
-  const assignedTo = latestAssignment?.assignee?.full_name || latestAssignment?.assignee?.email || "Unassigned";
+  const assignedTo = lead?.assignee?.full_name || lead?.assignee?.email || "Unassigned";
 
   return (
     <>

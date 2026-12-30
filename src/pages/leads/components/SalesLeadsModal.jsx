@@ -52,12 +52,7 @@ const SalesLeadsModal = ({ isOpen, onClose, onSubmit, editingLead, statuses, loa
 
   const fullName = [editingLead?.first_name, editingLead?.last_name].filter(Boolean).join(" ") || "Unnamed Lead";
 
-  const assigneeName = (() => {
-    const arr = editingLead?.LeadAssignments || [];
-    if (!arr.length) return "-";
-    const latest = [...arr].sort((a, b) => new Date(b.assigned_at) - new Date(a.assigned_at))[0];
-    return latest?.assignee?.full_name || "-";
-  })();
+  const assigneeName = editingLead?.assignee?.full_name || "-";
 
   const sourceLabel = editingLead?.LeadSource?.label || "No source";
   const sourceValue = editingLead?.LeadSource?.value || "";

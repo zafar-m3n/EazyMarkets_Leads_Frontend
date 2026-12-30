@@ -220,15 +220,7 @@ const LeadsTable = ({
     });
   };
 
-  const getLatestAssignment = (lead) => {
-    const arr = lead?.LeadAssignments || [];
-    if (!arr.length) return null;
-    const latest = [...arr].sort((a, b) => new Date(b.assigned_at) - new Date(a.assigned_at))[0];
-    return latest || null;
-  };
-
-  const getCurrentAssignee = (lead) => getLatestAssignment(lead)?.assignee || null;
-  const getCurrentAssigneeName = (lead) => getCurrentAssignee(lead)?.full_name || "-";
+  const getCurrentAssigneeName = (lead) => lead?.assignee?.full_name || "-";
 
   const toggleAssigneeDropdown = (lead, e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -273,7 +265,7 @@ const LeadsTable = ({
   const canReassign = (lead) => {
     if (mode === "admin") return true;
 
-    const current = getCurrentAssignee(lead);
+    const current = lead?.assignee;
     if (!current) return false;
 
     if (mode === "manager") {
@@ -644,7 +636,7 @@ const LeadsTable = ({
             <div className="app-scrollbar overflow-y-auto" style={{ maxHeight: `${dropdownPos.maxHeight - 44}px` }}>
               {(() => {
                 const list = (filteredAssigneeTargets || []).map((m) => {
-                  const currentAssigneeId = openLead ? (getCurrentAssignee(openLead)?.id ?? null) : null;
+                  const currentAssigneeId = openLead ? (openLead.assignee?.id ?? null) : null;
                   const isCurrent = m.id === currentAssigneeId;
 
                   return (
