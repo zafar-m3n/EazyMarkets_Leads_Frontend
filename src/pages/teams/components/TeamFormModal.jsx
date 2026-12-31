@@ -3,8 +3,7 @@ import Modal from "@/components/ui/Modal";
 import TextInput from "@/components/form/TextInput";
 import Select from "@/components/form/Select";
 import MultiSelect from "@/components/form/MultiSelect";
-import AccentButton from "@/components/ui/AccentButton";
-import GrayButton from "@/components/ui/GrayButton";
+import Button from "@/components/ui/Button";
 
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -81,9 +80,9 @@ const TeamFormModal = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={editingTeam ? "Edit Team" : "Add Team"} size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={editingTeam ? "Edit team" : "Add team"}>
       <form onSubmit={handleSubmit(submitHandler)} className="space-y-4">
-        <TextInput label="Team Name" placeholder="Enter team name" {...register("name")} error={errors.name?.message} />
+        <TextInput label="Team name" autoFocus {...register("name")} error={errors.name?.message} />
 
         {/* Managers (multi-select) */}
         <MultiSelect
@@ -91,27 +90,27 @@ const TeamFormModal = ({
           value={watch("manager_ids") || []}
           onChange={(ids) => setValue("manager_ids", ids)}
           options={managers}
-          placeholder="Select Manager(s)"
+          placeholder="Select managers"
           error={errors.manager_ids?.message}
         />
 
         {/* Members */}
         <MultiSelect
-          label="Members"
+          label="Reps"
           value={watch("members") || []}
           onChange={(ids) => setValue("members", ids)}
           options={memberOptions}
-          placeholder="Select Sales Reps"
+          placeholder="Select reps"
           error={errors.members?.message}
         />
 
-        <div className="pt-4 flex justify-end gap-3">
-          <div className="w-fit">
-            <GrayButton text="Cancel" onClick={onClose} />
-          </div>
-          <div className="w-fit">
-            <AccentButton type="submit" text={editingTeam ? "Update Team" : "Create Team"} loading={loading} />
-          </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={loading}>
+            {editingTeam ? "Save changes" : "Add team"}
+          </Button>
         </div>
       </form>
     </Modal>

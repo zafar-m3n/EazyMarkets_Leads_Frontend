@@ -1,161 +1,78 @@
-// src/pages/admin/LeadExport.jsx
-import React, { useEffect, useState, useCallback, useRef } from "react";
-import DefaultLayout from "@/layouts/DefaultLayout";
-import Heading from "@/components/ui/Heading";
-import Spinner from "@/components/ui/Spinner";
-import Notification from "@/components/ui/Notification";
+import React, { useEffect, useState } from "react";
 import API from "@/services/index";
 import MultiSelect from "@/components/form/MultiSelect";
-import Modal from "@/components/ui/Modal";
-import AccentButton from "@/components/ui/AccentButton";
+import Button from "@/components/ui/Button";
+import ConfirmModal from "@/components/ui/ConfirmModal";
+import Notification from "@/components/ui/Notification";
+import PageHeader from "@/components/ui/PageHeader";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
-const Pill = ({ children, onRemove }) => (
-  <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-gray-100 text-gray-800 text-xs">
-    {children}
-    {onRemove && (
-      <button className="text-gray-500 hover:text-gray-700" onClick={onRemove} aria-label="Remove" type="button">
-        ✕
-      </button>
-    )}
-  </span>
-);
-
-const InfoRow = ({ label, value }) => (
-  <div className="flex items-center justify-between text-sm">
-    <span className="text-gray-500">{label}</span>
-    <span className="font-medium text-gray-900">{value}</span>
-  </div>
-);
-
-const buildFilters = (statusIds, sourceIds, assigneeIds) => ({
-  status_ids: statusIds.length ? statusIds.join(",") : undefined,
-  source_ids: sourceIds.length ? sourceIds.join(",") : undefined,
-  assignee_ids: assigneeIds.length ? assigneeIds.join(",") : undefined,
-});
+const toOption = (item) => ({ value: item.id, label: item.label });
+const joinIds = (ids) => (ids.length ? ids.join(",") : undefined);
 
 const LeadExport = () => {
-  // lookups
   const [statuses, setStatuses] = useState([]);
   const [sources, setSources] = useState([]);
-  const [assigneeOptions, setAssigneeOptions] = useState([]);
-  const [loadingLookups, setLoadingLookups] = useState(false);
+  const [agents, setAgents] = useState([]);
 
-  // filters
-  const [statusIds, setStatusIds] = useState([]);
-  const [sourceIds, setSourceIds] = useState([]);
-  const [assigneeIds, setAssigneeIds] = useState([]);
+  const [filters, setFilters] = useState({
+    statusIds: [],
+    sourceIds: [],
+    assigneeIds: [],
+  });
+  const debounced = useDebouncedValue(filters, 400);
 
-  // debounced filters
-  const dStatusIds = useDebouncedValue(statusIds, 450);
-  const dSourceIds = useDebouncedValue(sourceIds, 450);
-  const dAssigneeIds = useDebouncedValue(assigneeIds, 450);
-
-  // count / export
-  const [countLoading, setCountLoading] = useState(false);
-  const [exportCount, setExportCount] = useState(null);
+  const [count, setCount] = useState(null); // null while counting
   const [countError, setCountError] = useState(null);
-  const [downloading, setDownloading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const didLoadLookups = useRef(false);
-
-  const fetchStatuses = useCallback(async () => {
-    try {
-      const res = await API.private.getLeadStatuses();
-      if (res.data?.code === "OK") {
-        setStatuses(res.data.data.map((s) => ({ value: s.id, label: s.label })));
-      }
-    } catch {
-      Notification.error("Failed to load statuses");
-    }
-  }, []);
-
-  const fetchSources = useCallback(async () => {
-    try {
-      const res = await API.private.getLeadSources();
-      if (res.data?.code === "OK") {
-        setSources(res.data.data.map((s) => ({ value: s.id, label: s.label })));
-      }
-    } catch {
-      Notification.error("Failed to load sources");
-    }
-  }, []);
-
-  const fetchAssignees = useCallback(async () => {
-    try {
-      const res = await API.private.getAssignees();
-      if (res.data?.code === "OK") {
-        const all = res.data.data || [];
-        setAssigneeOptions(
-          all.map((u) => ({
-            value: u.id,
-            label: u.full_name ? `${u.full_name} (${u.email})` : u.email,
-          })),
-        );
-      }
-    } catch {
-      Notification.error("Failed to load agents");
-    }
-  }, []);
+  const toRequest = ({ statusIds, sourceIds, assigneeIds }) => ({
+    status_ids: joinIds(statusIds),
+    source_ids: joinIds(sourceIds),
+    assignee_ids: joinIds(assigneeIds),
+  });
 
   useEffect(() => {
-    (async () => {
-      setLoadingLookups(true);
-      await Promise.all([fetchStatuses(), fetchSources(), fetchAssignees()]);
-      setLoadingLookups(false);
-      didLoadLookups.current = true;
-    })();
-  }, [fetchStatuses, fetchSources, fetchAssignees]);
+    const load = (request, onData, failure) =>
+      request()
+        .then((res) => res.data?.code === "OK" && onData(res.data.data))
+        .catch(() => Notification.error(failure));
 
-  // Auto-count on filter changes (debounced)
+    load(API.private.getLeadStatuses, (data) => setStatuses(data.map(toOption)), "Failed to load statuses");
+    load(API.private.getLeadSources, (data) => setSources(data.map(toOption)), "Failed to load sources");
+    load(
+      API.private.getAssignees,
+      (data) => setAgents(data.map((u) => ({ value: u.id, label: u.full_name || u.email }))),
+      "Failed to load agents",
+    );
+  }, []);
+
+  // Counts straight away, and again whenever the filters settle.
   useEffect(() => {
-    if (!didLoadLookups.current) return;
+    let live = true;
+    setCount(null);
+    setCountError(null);
 
-    let cancelled = false;
-    (async () => {
-      setCountLoading(true);
-      setCountError(null);
-      setExportCount(null);
-      try {
-        const res = await API.private.getLeadsExportCount(buildFilters(dStatusIds, dSourceIds, dAssigneeIds));
-        if (!cancelled) {
-          if (res.data?.code === "OK") setExportCount(res.data.data.count ?? 0);
-          else setCountError(res.data?.error || "Failed to get count");
-        }
-      } catch (err) {
-        if (!cancelled) setCountError(err?.response?.data?.error || "Failed to get count");
-      } finally {
-        if (!cancelled) setCountLoading(false);
-      }
-    })();
+    API.private
+      .getLeadsExportCount(toRequest(debounced))
+      .then((res) => {
+        if (!live) return;
+        if (res.data?.code === "OK") setCount(res.data.data.count ?? 0);
+        else setCountError(res.data?.error || "Failed to count the leads");
+      })
+      .catch((err) => live && setCountError(err?.response?.data?.error || "Failed to count the leads"));
 
     return () => {
-      cancelled = true;
+      live = false;
     };
-  }, [dStatusIds, dSourceIds, dAssigneeIds]);
-
-  const manualRefresh = async () => {
-    setCountLoading(true);
-    setCountError(null);
-    setExportCount(null);
-    try {
-      const res = await API.private.getLeadsExportCount(buildFilters(statusIds, sourceIds, assigneeIds));
-      if (res.data?.code === "OK") setExportCount(res.data.data.count ?? 0);
-      else setCountError(res.data?.error || "Failed to get count");
-    } catch (err) {
-      setCountError(err?.response?.data?.error || "Failed to get count");
-    } finally {
-      setCountLoading(false);
-    }
-  };
+  }, [debounced]);
 
   const doDownload = async () => {
-    setConfirmOpen(false);
-    setDownloading(true);
     try {
-      const res = await API.private.downloadLeadsExport(buildFilters(statusIds, sourceIds, assigneeIds));
-      const blob = new Blob([res.data], { type: res.headers["content-type"] || "text/csv;charset=utf-8" });
+      const res = await API.private.downloadLeadsExport(toRequest(filters));
+      const blob = new Blob([res.data], {
+        type: res.headers["content-type"] || "text/csv;charset=utf-8",
+      });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -166,218 +83,88 @@ const LeadExport = () => {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      Notification.success("Export started. Your download should begin shortly.");
+      Notification.success("Export ready. Your download has started.");
     } catch (err) {
       Notification.error(err?.response?.data?.error || "Failed to export leads");
     } finally {
-      setDownloading(false);
+      setConfirmOpen(false);
     }
   };
 
-  const resetFilters = () => {
-    setStatusIds([]);
-    setSourceIds([]);
-    setAssigneeIds([]);
-    setExportCount(null);
-  };
-
-  const labelFor = (arr, id) => arr.find((o) => o.value === id)?.label || id;
+  const change = (patch) => setFilters((current) => ({ ...current, ...patch }));
+  const hasFilters = filters.statusIds.length + filters.sourceIds.length + filters.assigneeIds.length > 0;
+  const counting = count === null || debounced !== filters;
+  const leadsText = (n) => `${n.toLocaleString()} lead${n === 1 ? "" : "s"}`;
 
   return (
-    <DefaultLayout>
-      <div className="space-y-6">
-        {/* Header: title + Refresh on the right */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Heading>Export Leads</Heading>
-          <div className="w-fit">
-            <AccentButton
-              text={countLoading ? "Counting..." : "Refresh Count"}
-              onClick={manualRefresh}
-              disabled={loadingLookups || countLoading}
-            />
-          </div>
-        </div>
+    <div className="space-y-5">
+      <PageHeader title="Export leads" description="Download leads as a CSV file that opens in Excel." />
 
-        {/* Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Filters card */}
-          <div className="lg:col-span-2">
-            <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-                <h3 className="text-lg font-semibold text-gray-900">Filters</h3>
-                <button
-                  onClick={resetFilters}
-                  className="w-fit px-3 py-2 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 transition"
-                >
-                  Reset filters
-                </button>
-              </div>
-
-              {loadingLookups ? (
-                <div className="p-6">
-                  <Spinner message="Loading filters..." />
-                </div>
-              ) : (
-                <div className="p-6 space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <MultiSelect
-                      label="Statuses"
-                      placeholder="Select statuses"
-                      options={statuses}
-                      value={statusIds}
-                      onChange={(vals) => setStatusIds(vals)}
-                    />
-                    <MultiSelect
-                      label="Sources"
-                      placeholder="Select sources"
-                      options={sources}
-                      value={sourceIds}
-                      onChange={(vals) => setSourceIds(vals)}
-                    />
-                    <MultiSelect
-                      label="Agents"
-                      placeholder="Select agents"
-                      options={assigneeOptions}
-                      value={assigneeIds}
-                      onChange={(vals) => setAssigneeIds(vals)}
-                    />
-                  </div>
-
-                  {/* Chips */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs uppercase tracking-wide text-gray-500">Selected Statuses:</span>
-                      {statusIds.length === 0 ? (
-                        <span className="text-xs text-gray-500">None</span>
-                      ) : (
-                        statusIds.map((id) => (
-                          <Pill key={`st-${id}`} onRemove={() => setStatusIds((s) => s.filter((x) => x !== id))}>
-                            {labelFor(statuses, id)}
-                          </Pill>
-                        ))
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs uppercase tracking-wide text-gray-500">Selected Sources:</span>
-                      {sourceIds.length === 0 ? (
-                        <span className="text-xs text-gray-500">None</span>
-                      ) : (
-                        sourceIds.map((id) => (
-                          <Pill key={`sr-${id}`} onRemove={() => setSourceIds((s) => s.filter((x) => x !== id))}>
-                            {labelFor(sources, id)}
-                          </Pill>
-                        ))
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs uppercase tracking-wide text-gray-500">Selected Agents:</span>
-                      {assigneeIds.length === 0 ? (
-                        <span className="text-xs text-gray-500">None</span>
-                      ) : (
-                        assigneeIds.map((id) => (
-                          <Pill key={`ag-${id}`} onRemove={() => setAssigneeIds((s) => s.filter((x) => x !== id))}>
-                            {labelFor(assigneeOptions, id)}
-                          </Pill>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Summary card */}
-          <div className="lg:col-span-1">
-            <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden flex flex-col h-full">
-              <div className="px-6 py-4 border-b border-gray-200">
-                <h3 className="font-semibold text-gray-900">Summary</h3>
-              </div>
-              <div className="p-6 space-y-4 flex-1">
-                <InfoRow
-                  label="Matching leads"
-                  value={countLoading ? "Counting…" : exportCount === null ? "—" : String(exportCount)}
-                />
-                {countError && (
-                  <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">
-                    {countError}
-                  </div>
-                )}
-              </div>
-              {/* Export button bottom-right */}
-              <div className="px-6 py-4 border-t border-gray-200 flex justify-end">
-                <button
-                  className="w-fit px-4 py-2 rounded bg-black text-white font-medium hover:bg-gray-900 transition disabled:opacity-50"
-                  onClick={() => setConfirmOpen(true)}
-                  disabled={loadingLookups || countLoading || exportCount === null || exportCount === 0 || downloading}
-                  title={
-                    loadingLookups
-                      ? "Loading filters…"
-                      : countLoading
-                        ? "Counting…"
-                        : exportCount === null
-                          ? "Waiting for count…"
-                          : exportCount === 0
-                            ? "No leads match filters"
-                            : `Export ${exportCount} leads`
-                  }
-                >
-                  {downloading ? "Preparing…" : exportCount !== null ? `Export ${exportCount} leads` : "Export"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Confirm Modal */}
-        <Modal
-          isOpen={confirmOpen}
-          onClose={() => setConfirmOpen(false)}
-          title="Confirm Export"
-          size="md"
-          footer={
-            <div className="flex justify-end gap-2">
-              <button className="w-fit px-4 py-2 rounded border" onClick={() => setConfirmOpen(false)}>
-                Cancel
-              </button>
-              <button
-                className="w-fit px-4 py-2 rounded bg-black text-white disabled:opacity-50"
-                onClick={doDownload}
-                disabled={downloading}
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
+        <section className="card space-y-4 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold">Which leads?</h2>
+            {hasFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFilters({ statusIds: [], sourceIds: [], assigneeIds: [] })}
               >
-                {downloading ? "Preparing…" : `Export ${exportCount ?? 0} lead${exportCount === 1 ? "" : "s"}`}
-              </button>
-            </div>
-          }
-        >
-          <div className="space-y-3 text-gray-800">
-            <p>
-              You’re about to export <span className="font-semibold">{exportCount ?? 0}</span> lead
-              {exportCount === 1 ? "" : "s"} to CSV.
-            </p>
-            {(statusIds.length > 0 || sourceIds.length > 0 || assigneeIds.length > 0) && (
-              <div className="space-y-2">
-                <div className="text-sm text-gray-600">Applied filters:</div>
-                <div className="flex flex-wrap gap-2">
-                  {statusIds.map((id) => (
-                    <Pill key={`st-c-${id}`}>Status: {labelFor(statuses, id)}</Pill>
-                  ))}
-                  {sourceIds.map((id) => (
-                    <Pill key={`sr-c-${id}`}>Source: {labelFor(sources, id)}</Pill>
-                  ))}
-                  {assigneeIds.map((id) => (
-                    <Pill key={`ag-c-${id}`}>Agent: {labelFor(assigneeOptions, id)}</Pill>
-                  ))}
-                  {statusIds.length === 0 && sourceIds.length === 0 && assigneeIds.length === 0 && (
-                    <span className="text-sm text-gray-600">None</span>
-                  )}
-                </div>
-              </div>
+                Clear filters
+              </Button>
             )}
           </div>
-        </Modal>
+          <p className="text-muted">Leave a filter empty to include everything.</p>
+          <MultiSelect
+            label="Status"
+            placeholder="Any status"
+            options={statuses}
+            value={filters.statusIds}
+            onChange={(ids) => change({ statusIds: ids })}
+          />
+          <MultiSelect
+            label="Source"
+            placeholder="Any source"
+            options={sources}
+            value={filters.sourceIds}
+            onChange={(ids) => change({ sourceIds: ids })}
+          />
+          <MultiSelect
+            label="Assigned to"
+            placeholder="Anyone"
+            options={agents}
+            value={filters.assigneeIds}
+            onChange={(ids) => change({ assigneeIds: ids })}
+          />
+        </section>
+
+        <section className="card p-5 lg:sticky lg:top-8" aria-live="polite">
+          <p className="text-[13px] text-muted">Leads in this export</p>
+          <p className="mt-2 font-display text-4xl leading-none font-semibold tabular-nums">
+            {countError ? "–" : counting ? <span className="skeleton inline-block h-9 w-20" /> : count.toLocaleString()}
+          </p>
+          {countError && <p className="mt-3 text-[13px] text-danger-ink">{countError}</p>}
+          <Button
+            icon="lucide:download"
+            className="mt-5 w-full"
+            disabled={counting || !count}
+            onClick={() => setConfirmOpen(true)}
+          >
+            {!counting && count === 0 ? "No leads match" : `Export ${counting ? "leads" : leadsText(count)}`}
+          </Button>
+        </section>
       </div>
-    </DefaultLayout>
+
+      <ConfirmModal
+        isOpen={confirmOpen}
+        title="Export leads"
+        confirmText={`Export ${leadsText(count || 0)}`}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={doDownload}
+      >
+        This downloads {leadsText(count || 0)} with their names, phone numbers and emails. Keep the file somewhere safe.
+      </ConfirmModal>
+    </div>
   );
 };
 

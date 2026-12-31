@@ -110,13 +110,13 @@ const broadcastLogout = () => {
   localStorage.setItem(LOGOUT_BCAST_KEY, String(Date.now()));
 };
 
-const logout = () => {
+const logout = ({ expired = true } = {}) => {
   clearLogoutTimer();
   clearPersistedLeadsFilters();
   removeAuthToken();
   removeUserData();
   broadcastLogout();
-  if (typeof onExpireCallback === "function") onExpireCallback();
+  if (typeof onExpireCallback === "function") onExpireCallback(expired);
 };
 
 const scheduleAutoLogout = () => {
@@ -161,7 +161,7 @@ const initAuthSession = (handleExpire) => {
       clearLogoutTimer();
       removeAuthToken();
       removeUserData();
-      if (typeof onExpireCallback === "function") onExpireCallback();
+      if (typeof onExpireCallback === "function") onExpireCallback(false);
     }
   });
 };

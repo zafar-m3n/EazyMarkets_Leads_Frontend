@@ -1,34 +1,95 @@
-import React, { useState } from "react";
-import { useLocation } from "react-router-dom";
-import Sidebar from "./components/Sidebar";
-import TopbarDesktop from "./components/TopbarDesktop";
-import TopbarMobile from "./components/TopbarMobile";
+import React, { Suspense, useEffect, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import Button from "@/components/ui/Button";
+import Logo from "@/components/ui/Logo";
+import Sheet from "@/components/ui/Sheet";
+import Spinner from "@/components/ui/Spinner";
+import ProfileMenu from "./components/ProfileMenu";
+import SidebarMenu from "./components/SidebarMenu";
 
-const DefaultLayout = ({ children }) => {
+const COLLAPSED_KEY = "leadhive.menuCollapsed";
+
+const DefaultLayout = () => {
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [sidebarExpanded, setSidebarExpanded] = useState(false);
-  useLocation(); // keep route awareness for topbars if needed
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "true");
 
-  const desktopPadding = sidebarExpanded ? "md:pl-64" : "md:pl-16";
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setMenuOpen(false);
+  }, [pathname]);
+
+  const toggleCollapsed = () => {
+    localStorage.setItem(COLLAPSED_KEY, String(!collapsed));
+    setCollapsed(!collapsed);
+  };
 
   return (
-    <div className="flex h-screen bg-white font-dm-sans overflow-hidden relative">
-      <Sidebar menuOpen={menuOpen} setMenuOpen={setMenuOpen} onExpandChange={setSidebarExpanded} />
-
-      {/* Mobile backdrop */}
-      <div
-        onClick={() => setMenuOpen(false)}
-        className={`fixed inset-0 bg-black/50 z-40 md:hidden transition-opacity duration-300 ${
-          menuOpen ? "opacity-100 visible" : "opacity-0 invisible"
+    <div className={`min-h-dvh transition-[padding] duration-200 ${collapsed ? "md:pl-[4.25rem]" : "md:pl-60"}`}>
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-surface transition-[width] duration-200 md:flex ${
+          collapsed ? "w-[4.25rem]" : "w-60"
         }`}
-      />
+      >
+        <div className="flex h-16 items-center overflow-hidden px-[1.125rem]">
+          <Logo markOnly={collapsed} />
+        </div>
+        <SidebarMenu collapsed={collapsed} />
+        <div className="px-3 pb-3">
+          <Button
+            variant="ghost"
+            icon={collapsed ? "lucide:panel-left-open" : "lucide:panel-left-close"}
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? "Open the menu" : "Collapse the menu"}
+            className="w-full !justify-start !gap-3 overflow-hidden !px-3 !font-medium"
+          >
+            {!collapsed && "Collapse"}
+          </Button>
+        </div>
+        <ProfileMenu collapsed={collapsed} />
+      </aside>
 
-      {/* Main content; padding-left shifts with sidebar width on desktop */}
-      <div className={`flex-1 flex flex-col h-full ${desktopPadding} transition-[padding] duration-300`}>
-        <TopbarDesktop />
-        <TopbarMobile setMenuOpen={setMenuOpen} />
-        <main className="mt-10 px-4 md:px-6 overflow-y-auto flex-1 py-10 text-black app-scrollbar">{children}</main>
-      </div>
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface px-4 md:hidden">
+        <Logo />
+        <Button
+          variant="ghost"
+          size="icon"
+          icon="lucide:menu"
+          aria-label="Open the menu"
+          onClick={() => setMenuOpen(true)}
+          className="-mr-2"
+        />
+      </header>
+
+      <Sheet
+        isOpen={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        label="Menu"
+        side="left"
+        className="w-72 max-w-[85vw]"
+      >
+        <div className="flex h-14 items-center justify-between px-4">
+          <Logo />
+          <Button
+            variant="ghost"
+            size="icon"
+            icon="lucide:x"
+            aria-label="Close the menu"
+            onClick={() => setMenuOpen(false)}
+          />
+        </div>
+        <SidebarMenu />
+        <ProfileMenu />
+      </Sheet>
+
+      <main className="mx-auto max-w-[90rem] px-4 py-6 md:px-8 md:py-8">
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<Spinner message="Loading..." />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
+      </main>
     </div>
   );
 };

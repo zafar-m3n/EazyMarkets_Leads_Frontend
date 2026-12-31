@@ -7,10 +7,8 @@ import { useNavigate } from "react-router-dom";
 import AuthLayout from "@/layouts/AuthLayout";
 import API from "@/services/index";
 import Notification from "@/components/ui/Notification";
-import Spinner from "@/components/ui/Spinner";
 import TextInput from "@/components/form/TextInput";
-import AccentButton from "@/components/ui/AccentButton";
-import Heading from "@/components/ui/Heading";
+import Button from "@/components/ui/Button";
 
 const schema = Yup.object().shape({
   current_password: Yup.string().required("Current password is required"),
@@ -39,7 +37,7 @@ const ChangePasswordPage = () => {
     setIsSubmitting(true);
     try {
       await API.private.updatePassword({ current_password, new_password });
-      Notification.success("Password updated successfully");
+      Notification.success("Password updated");
       navigate("/", { replace: true });
     } catch (err) {
       Notification.error(err.response?.data?.error || "Failed to update password");
@@ -50,35 +48,41 @@ const ChangePasswordPage = () => {
 
   return (
     <AuthLayout>
-      <div className="bg-white shadow-2xl rounded-lg p-6 w-full max-w-md mx-auto border border-gray-100 transition-all duration-300">
-        <Heading className="text-center">Choose a new password</Heading>
+      <h1 className="font-display text-3xl font-semibold tracking-tight">Choose a new password</h1>
+      <p className="mt-2 text-muted">At least 8 characters, different from the one you use now.</p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-4">
-          <TextInput
-            label="Current Password"
-            type="password"
-            placeholder="Enter current password"
-            {...register("current_password")}
-            error={errors.current_password?.message}
-          />
-          <TextInput
-            label="New Password"
-            type="password"
-            placeholder="Enter new password (min 8 characters)"
-            {...register("new_password")}
-            error={errors.new_password?.message}
-          />
-          <TextInput
-            label="Confirm New Password"
-            type="password"
-            placeholder="Re-enter new password"
-            {...register("confirm_new_password")}
-            error={errors.confirm_new_password?.message}
-          />
-
-          <AccentButton type="submit" loading={isSubmitting} spinner={<Spinner color="white" />} text="Save Password" />
-        </form>
-      </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-4" noValidate>
+        <TextInput
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          autoFocus
+          {...register("current_password")}
+          error={errors.current_password?.message}
+        />
+        <TextInput
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          {...register("new_password")}
+          error={errors.new_password?.message}
+        />
+        <TextInput
+          label="Confirm new password"
+          type="password"
+          autoComplete="new-password"
+          {...register("confirm_new_password")}
+          error={errors.confirm_new_password?.message}
+        />
+        <div className="flex gap-2 pt-2">
+          <Button variant="secondary" onClick={() => navigate(-1)} className="flex-1">
+            Cancel
+          </Button>
+          <Button type="submit" loading={isSubmitting} className="flex-1">
+            Save password
+          </Button>
+        </div>
+      </form>
     </AuthLayout>
   );
 };

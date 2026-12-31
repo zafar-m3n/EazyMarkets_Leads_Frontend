@@ -1,173 +1,120 @@
-import React, { useEffect, useState } from "react";
-import Icon from "@/components/ui/Icon";
-import TextInput from "@/components/form/TextInput";
+import React from "react";
+import Button from "@/components/ui/Button";
+import Select from "@/components/form/Select";
 
-const DOTS = "DOTS";
+const PAGE_SIZES = [10, 25, 50, 100, 200].map((size) => ({
+  value: size,
+  label: String(size),
+}));
+
+const GAP = "…";
+
+// The first page, the last page, and the ones next to the current page
+const getPageItems = (current, total) => {
+  const pages = [1, current - 1, current, current + 1, total].filter((page) => page >= 1 && page <= total);
+  return [...new Set(pages)].flatMap((page, i, list) => (i > 0 && page - list[i - 1] > 1 ? [GAP, page] : [page]));
+};
 
 const Pagination = ({
   currentPage,
   totalPages,
   onPageChange,
+  limit,
+  onLimitChange,
+  pageSizes = PAGE_SIZES,
+  total,
   className = "",
-  text = false,
-  siblingCount = 1,
-  boundaryCount = 1,
 }) => {
-  const [jumpValue, setJumpValue] = useState(String(currentPage));
+  const lastPage = Math.max(1, totalPages);
 
-  useEffect(() => {
-    setJumpValue(String(currentPage));
-  }, [currentPage]);
-
-  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-
-  const range = (start, end) => {
-    const out = [];
-    for (let i = start; i <= end; i++) out.push(i);
-    return out;
+  const handleJump = (e) => {
+    e.preventDefault();
+    const page = Math.floor(Number(new FormData(e.target).get("page")));
+    if (page) onPageChange(Math.min(Math.max(page, 1), lastPage));
   };
-
-  const getPageNumbers = () => {
-    if (totalPages <= 1) return [1];
-
-    const totalNumbers = boundaryCount * 2 + siblingCount * 2 + 3;
-    if (totalPages <= totalNumbers) return range(1, totalPages);
-
-    const leftSibling = Math.max(currentPage - siblingCount, boundaryCount + 2);
-    const rightSibling = Math.min(currentPage + siblingCount, totalPages - boundaryCount - 1);
-
-    const showLeftDots = leftSibling > boundaryCount + 2;
-    const showRightDots = rightSibling < totalPages - boundaryCount - 1;
-
-    const startPages = range(1, boundaryCount);
-    const endPages = range(totalPages - boundaryCount + 1, totalPages);
-    const middlePages = range(leftSibling, rightSibling);
-
-    if (!showLeftDots && showRightDots) {
-      const leftItemCount = boundaryCount + siblingCount * 2 + 2;
-      const leftRange = range(1, leftItemCount);
-      return [...leftRange, DOTS, ...endPages];
-    }
-
-    if (showLeftDots && !showRightDots) {
-      const rightItemCount = boundaryCount + siblingCount * 2 + 2;
-      const rightRange = range(totalPages - rightItemCount + 1, totalPages);
-      return [...startPages, DOTS, ...rightRange];
-    }
-
-    return [...startPages, DOTS, ...middlePages, DOTS, ...endPages];
-  };
-
-  const handleClick = (page) => {
-    if (page === DOTS) return;
-    const nextPage = clamp(page, 1, totalPages);
-    if (nextPage !== currentPage) onPageChange(nextPage);
-  };
-
-  const submitJump = () => {
-    const raw = jumpValue.trim();
-    if (!raw) return;
-    const n = Math.floor(Number(raw));
-    if (!Number.isFinite(n)) return;
-    handleClick(clamp(n, 1, totalPages));
-  };
-
-  const onJumpKeyDown = (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      submitJump();
-    }
-  };
-
-  const pageNumbers = getPageNumbers();
 
   return (
-    <div className={`flex items-center justify-between w-full ${className}`}>
-      {/* Left side: pagination numbers */}
-      <div className="flex items-center space-x-1.5">
-        <button
-          onClick={() => handleClick(currentPage - 1)}
-          disabled={currentPage <= 1}
-          className={`flex items-center justify-center w-8 h-8 border rounded text-xs ${
-            currentPage <= 1
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-              : text
-              ? "bg-white hover:bg-gray-100 text-black"
-              : "bg-black text-white"
-          }`}
-          aria-label="Previous page"
-        >
-          {text ? "Prev" : <Icon icon="heroicons:chevron-left" className="w-3 h-3" />}
-        </button>
-
-        {pageNumbers.map((item, idx) => {
-          const isDots = item === DOTS;
-          const isActive = item === currentPage;
-
-          return (
-            <button
-              key={`${item}-${idx}`}
-              onClick={() => handleClick(item)}
-              disabled={isDots}
-              className={`px-2 h-8 min-w-[2rem] border rounded text-xs flex items-center justify-center ${
-                isDots
-                  ? "cursor-not-allowed text-gray-400 bg-white"
-                  : isActive
-                  ? "font-semibold border-accent text-accent bg-accent/10"
-                  : "text-gray-800 bg-white hover:bg-gray-100"
-              }`}
-              aria-current={isActive ? "page" : undefined}
-            >
-              {isDots ? "…" : item}
-            </button>
-          );
-        })}
-
-        <button
-          onClick={() => handleClick(currentPage + 1)}
-          disabled={currentPage >= totalPages}
-          className={`flex items-center justify-center w-8 h-8 border rounded text-xs ${
-            currentPage >= totalPages
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-              : text
-              ? "bg-white hover:bg-gray-100 text-black"
-              : "bg-black text-white"
-          }`}
-          aria-label="Next page"
-        >
-          {text ? "Next" : <Icon icon="heroicons:chevron-right" className="w-3 h-3" />}
-        </button>
+    <nav
+      aria-label="Pages"
+      className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-[13px] text-muted ${className}`}
+    >
+      <div className="flex items-center gap-4">
+        {total != null && (
+          <span className="tabular-nums">
+            {total === 0 ? 0 : (currentPage - 1) * limit + 1}–{Math.min(currentPage * limit, total)} of{" "}
+            {total.toLocaleString()}
+          </span>
+        )}
+        {onLimitChange && (
+          <div className="flex items-center gap-2">
+            <span id="rows-per-page">Rows</span>
+            <div className="w-20">
+              <Select
+                aria-labelledby="rows-per-page"
+                value={limit}
+                onChange={(value) => onLimitChange(Number(value))}
+                options={pageSizes}
+                isSearchable={false}
+                menuPlacement="auto"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Right side: go to page */}
-      <div className="flex items-center space-x-1">
-        <span className="text-xs text-gray-700">Go to</span>
-        <div className="w-16">
-          <TextInput
-            aria-label="Go to page"
-            type="number"
-            placeholder="Page"
-            value={jumpValue}
-            min={1}
-            max={totalPages}
-            className="h-8 px-1.5 py-1 text-xs"
-            onChange={(e) => {
-              const v = e.target.value.replace(/[^\d]/g, "");
-              setJumpValue(v);
-            }}
-            onKeyDown={onJumpKeyDown}
+      {lastPage > 1 && (
+        <div className="flex items-center gap-1">
+          {lastPage > 5 && (
+            <form onSubmit={handleJump} className="mr-3 hidden items-center gap-2 sm:flex">
+              <label htmlFor="go-to-page">Go to page</label>
+              <input
+                id="go-to-page"
+                name="page"
+                type="number"
+                min={1}
+                max={lastPage}
+                className="field !min-h-9 !w-16 !py-1 text-[13px]"
+              />
+            </form>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            icon="lucide:chevron-left"
+            aria-label="Previous page"
+            disabled={currentPage <= 1}
+            onClick={() => onPageChange(currentPage - 1)}
+          />
+          {getPageItems(currentPage, lastPage).map((item, i) =>
+            item === GAP ? (
+              <span key={`gap-${i}`} className="px-1">
+                {GAP}
+              </span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                onClick={() => onPageChange(item)}
+                aria-current={item === currentPage ? "page" : undefined}
+                className={`h-9 min-w-9 rounded-lg px-2 font-medium tabular-nums transition-colors ${
+                  item === currentPage ? "bg-accent-soft text-accent-ink" : "hover:bg-hover hover:text-ink"
+                }`}
+              >
+                {item}
+              </button>
+            ),
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            icon="lucide:chevron-right"
+            aria-label="Next page"
+            disabled={currentPage >= lastPage}
+            onClick={() => onPageChange(currentPage + 1)}
           />
         </div>
-        <button
-          onClick={submitJump}
-          className="h-8 px-2 border rounded text-xs bg-black text-white hover:opacity-90"
-          aria-label="Go to specified page"
-        >
-          Go
-        </button>
-        <span className="text-[10px] text-gray-500">/ {totalPages}</span>
-      </div>
-    </div>
+      )}
+    </nav>
   );
 };
 

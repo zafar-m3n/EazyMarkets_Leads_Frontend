@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo } from "react";
 import Modal from "@/components/ui/Modal";
+import TextArea from "@/components/form/TextArea";
 import TextInput from "@/components/form/TextInput";
 import PhoneInput from "@/components/form/PhoneInput";
 import Select from "@/components/form/Select";
-import AccentButton from "@/components/ui/AccentButton";
-import GrayButton from "@/components/ui/GrayButton";
+import Button from "@/components/ui/Button";
 
 import countryList from "react-select-country-list";
 import { useForm } from "react-hook-form";
@@ -31,9 +31,10 @@ const LeadFormModal = ({ isOpen, onClose, onSubmit, editingLead, statuses, sourc
     defaultValues: { ...editingLead },
   });
 
+  // Also when it opens again, so the last lead's details never end up in a new one.
   useEffect(() => {
-    reset(editingLead || {});
-  }, [editingLead, reset]);
+    if (isOpen) reset(editingLead || {});
+  }, [isOpen, editingLead, reset]);
 
   const submitHandler = (data) => {
     onSubmit({
@@ -44,82 +45,52 @@ const LeadFormModal = ({ isOpen, onClose, onSubmit, editingLead, statuses, sourc
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={editingLead ? "Edit Lead" : "Add Lead"} size="xxl" centered={true}>
-      <form onSubmit={handleSubmit(submitHandler)} className="space-y-5 text-sm">
-        <div>
-          <h3 className="text-xs font-semibold text-gray-600 mb-2">Basic Info</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <TextInput label="First Name" placeholder="Enter first name" {...register("first_name")} />
-            <TextInput label="Last Name" placeholder="Enter last name" {...register("last_name")} />
-            <TextInput label="Company" placeholder="Enter company" {...register("company")} />
-          </div>
+    <Modal isOpen={isOpen} onClose={onClose} title={editingLead ? "Edit lead" : "Add lead"} size="lg">
+      <form onSubmit={handleSubmit(submitHandler)} className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextInput label="First name" autoFocus {...register("first_name")} />
+          <TextInput label="Last name" {...register("last_name")} />
+          <PhoneInput
+            label="Phone"
+            value={watch("phone") || ""}
+            onChange={(val) => setValue("phone", val)}
+            error={errors.phone?.message}
+          />
+          <TextInput label="Email" type="email" {...register("email")} error={errors.email?.message} />
+          <TextInput label="Company" {...register("company")} />
+          <Select
+            label="Country"
+            value={watch("country") || ""}
+            onChange={(val) => setValue("country", val)}
+            options={countryOptions}
+            placeholder="Select country"
+          />
+          <Select
+            label="Status"
+            value={watch("status_id") || ""}
+            onChange={(val) => setValue("status_id", val, { shouldValidate: true })}
+            options={statuses}
+            placeholder="Select status"
+            error={errors.status_id?.message}
+          />
+          <Select
+            label="Source"
+            value={watch("source_id") || ""}
+            onChange={(val) => setValue("source_id", val)}
+            options={sources}
+            placeholder="Select source"
+          />
         </div>
 
-        <div className="border-t border-gray-200 pt-4 mt-4">
-          <h3 className="text-xs font-semibold text-gray-600 mb-2">Contact Info</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <TextInput
-              label="Email"
-              type="email"
-              placeholder="Enter email"
-              {...register("email")}
-              error={errors.email?.message}
-            />
+        {!editingLead && <TextArea label="Note" {...register("notes")} />}
 
-            <PhoneInput
-              label="Phone"
-              value={watch("phone") || ""}
-              onChange={(val) => setValue("phone", val)}
-              error={errors.phone?.message}
-            />
-
-            <Select
-              label="Country"
-              value={watch("country") || ""}
-              onChange={(val) => setValue("country", val)}
-              options={countryOptions}
-              placeholder="Select Country"
-            />
-          </div>
-        </div>
-
-        <div className="border-t border-gray-200 pt-4 mt-4">
-          <h3 className="text-xs font-semibold text-gray-600 mb-2">Lead Details</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Select
-              label="Status"
-              value={watch("status_id") || ""}
-              onChange={(val) => setValue("status_id", val)}
-              options={statuses}
-              placeholder="Select Status"
-              error={errors.status_id?.message}
-            />
-
-            <Select
-              label="Source"
-              value={watch("source_id") || ""}
-              onChange={(val) => setValue("source_id", val)}
-              options={sources}
-              placeholder="Select Source"
-            />
-          </div>
-        </div>
-
-        {!editingLead && (
-          <div className="border-t border-gray-200 pt-4 mt-4">
-            <h3 className="text-xs font-semibold text-gray-600 mb-2">Notes</h3>
-            <textarea
-              {...register("notes")}
-              rows={3}
-              placeholder="Enter notes"
-              className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
-            />
-          </div>
-        )}
-
-        <div className="pt-3 flex justify-end gap-2">
-          <GrayButton text="Cancel" onClick={onClose} />
-          <AccentButton type="submit" text={editingLead ? "Update Lead" : "Create Lead"} loading={loading} />
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={loading}>
+            {editingLead ? "Save changes" : "Add lead"}
+          </Button>
         </div>
       </form>
     </Modal>

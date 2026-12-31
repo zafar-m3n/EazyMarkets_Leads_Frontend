@@ -1,6 +1,7 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import token from "@/lib/utilities";
+import { dashboardPath } from "@/utils/rolePaths";
 
 const PrivateRoute = ({ children, allowedRoles }) => {
   const { pathname } = useLocation();
@@ -17,11 +18,8 @@ const PrivateRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/change-password" replace />;
   }
 
-  // ✅ Role-based access control
   if (allowedRoles && !allowedRoles.includes(role)) {
-    if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
-    if (role === "manager") return <Navigate to="/manager/dashboard" replace />;
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={dashboardPath(role)} replace />;
   }
 
   return children;

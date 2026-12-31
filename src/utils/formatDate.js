@@ -70,3 +70,14 @@ export const formatDateTime = (value) => {
     return "N/A";
   }
 };
+
+// The local day as YYYY-MM-DD, or "" without a date
+export const toISODate = (date) => {
+  if (!date) return "";
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+// 2026-12-22 as 22-12-2026
+export const formatDay = (iso) => (iso ? iso.split("-").reverse().join("-") : "");

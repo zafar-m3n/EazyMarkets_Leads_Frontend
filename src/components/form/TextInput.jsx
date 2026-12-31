@@ -1,38 +1,35 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import Icon from "@/components/ui/Icon";
+import Field from "./Field";
 
-const TextInput = ({ label, type = "text", placeholder = "", error, className = "", ...rest }) => {
+const TextInput = ({ label, type = "text", error, icon, className = "", ...rest }) => {
+  const id = useId();
   const [showPassword, setShowPassword] = useState(false);
-
   const isPassword = type === "password";
-  const inputType = isPassword ? (showPassword ? "text" : "password") : type;
 
   return (
-    <div className="w-full">
-      {label && <label className="block mb-1 text-sm font-medium text-gray-800">{label}</label>}
-
+    <Field id={id} label={label} error={error}>
       <div className="relative">
+        {icon && <Icon icon={icon} className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" />}
         <input
-          type={inputType}
-          placeholder={placeholder}
-          className={`w-full bg-white border rounded px-3 py-2 text-gray-800 
-            placeholder-gray-600 focus:outline-none focus:border-accent transition 
-            ${error ? "border-red-500" : "border-gray-300"} ${className}`}
+          id={id}
+          type={isPassword && showPassword ? "text" : type}
+          aria-invalid={!!error}
+          className={`field ${icon ? "pl-10" : ""} ${isPassword ? "pr-11" : ""} ${error ? "!border-danger" : ""} ${className}`}
           {...rest}
         />
-
         {isPassword && (
-          <span
+          <button
+            type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 transform -translate-y-1/2 cursor-pointer text-gray-700"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-faint hover:text-ink"
           >
-            <Icon icon={showPassword ? "mdi:eye-off" : "mdi:eye"} width={20} />
-          </span>
+            <Icon icon={showPassword ? "lucide:eye-off" : "lucide:eye"} />
+          </button>
         )}
       </div>
-
-      {error && <p className="text-red-500 text-sm mt-1">{error}</p>}
-    </div>
+    </Field>
   );
 };
 

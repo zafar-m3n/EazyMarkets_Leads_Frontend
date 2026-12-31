@@ -1,61 +1,73 @@
 import React from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Icon from "@/components/ui/Icon";
+import Tooltip from "@/components/ui/Tooltip";
 import token from "@/lib/utilities";
 
-const SidebarMenu = ({ menuItems, isExpanded = false }) => {
-  const location = useLocation();
-  const navigate = useNavigate();
+const MENU_ITEMS = {
+  admin: [
+    {
+      label: "Dashboard",
+      icon: "lucide:layout-dashboard",
+      path: "/admin/dashboard",
+    },
+    { label: "Leads", icon: "lucide:contact", path: "/admin/leads" },
+    { label: "Reports", icon: "lucide:chart-column", path: "/admin/reports" },
+    { label: "Export", icon: "lucide:download", path: "/admin/leads/export" },
+    { label: "Users", icon: "lucide:user-round-cog", path: "/admin/users" },
+    { label: "Teams", icon: "lucide:users-round", path: "/admin/teams" },
+    { label: "Settings", icon: "lucide:settings", path: "/admin/settings" },
+  ],
+  manager: [
+    {
+      label: "Dashboard",
+      icon: "lucide:layout-dashboard",
+      path: "/manager/dashboard",
+    },
+    { label: "Team leads", icon: "lucide:contact", path: "/manager/leads" },
+    { label: "My team", icon: "lucide:users-round", path: "/manager/team" },
+  ],
+  sales_rep: [
+    { label: "Dashboard", icon: "lucide:layout-dashboard", path: "/dashboard" },
+    { label: "My leads", icon: "lucide:contact", path: "/leads" },
+  ],
+};
 
-  const handleLogout = () => {
-    token.logout?.();
-    navigate("/login");
-  };
+const SidebarMenu = ({ collapsed = false }) => {
+  const { pathname } = useLocation();
+  const items = MENU_ITEMS[token.getUserData()?.role?.value] || [];
+
+  // Pages inside a section keep it marked: importing is part of Leads, but Export has its own item.
+  const activePath = items
+    .map((item) => item.path)
+    .filter((path) => pathname === path || pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
-    <nav className="mt-2 flex-1 px-2 pb-4 overflow-y-auto">
-      {menuItems.map((item, idx) => {
-        const isActive = item.path && location.pathname === item.path;
-
-        const baseClasses = "flex items-center w-full rounded-lg transition focus:outline-none focus:ring";
-        const expandedClasses = isExpanded
-          ? `p-2 mb-1 ${isActive ? "bg-accent text-white font-semibold shadow" : "text-gray-700 hover:bg-accent/10"}`
-          : `justify-center p-2 mb-1 ${isActive ? "bg-accent text-white shadow" : "text-gray-700 hover:bg-accent/10"}`;
-
-        // Decide icon color based on state
-        const iconColorClass = (() => {
-          if (isExpanded && isActive) return "text-white"; // expanded + active
-          if (isExpanded) return "text-accent"; // expanded but not active
-          return isActive ? "" : "text-accent"; // collapsed active vs inactive
-        })();
-
-        if (item.action === "logout") {
-          return (
-            <button
-              key={idx}
-              onClick={handleLogout}
-              className={`${baseClasses} ${expandedClasses}`}
-              aria-label={!isExpanded ? item.label : undefined}
-              title={!isExpanded ? item.label : undefined}
-            >
-              <Icon icon={item.icon} width={20} className={iconColorClass} />
-              {isExpanded ? <span className="ml-3">{item.label}</span> : <span className="sr-only">{item.label}</span>}
-            </button>
-          );
-        }
-
-        return (
+    <nav aria-label="Main menu" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      {items.map((item) => {
+        const isActive = item.path === activePath;
+        const link = (
           <Link
-            key={idx}
+            key={item.path}
             to={item.path}
-            className={`${baseClasses} ${expandedClasses}`}
             aria-current={isActive ? "page" : undefined}
-            aria-label={!isExpanded ? item.label : undefined}
-            title={!isExpanded ? item.label : undefined}
+            aria-label={collapsed ? item.label : undefined}
+            className={`flex h-10 items-center gap-3 overflow-hidden rounded-lg px-3 font-medium whitespace-nowrap transition-colors ${
+              isActive ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-hover hover:text-ink"
+            }`}
           >
-            <Icon icon={item.icon} width={20} className={iconColorClass} />
-            {isExpanded ? <span className="ml-3">{item.label}</span> : <span className="sr-only">{item.label}</span>}
+            <Icon icon={item.icon} width={19} />
+            {!collapsed && item.label}
           </Link>
+        );
+
+        return collapsed ? (
+          <Tooltip key={item.path} content={item.label} placement="right">
+            {link}
+          </Tooltip>
+        ) : (
+          link
         );
       })}
     </nav>

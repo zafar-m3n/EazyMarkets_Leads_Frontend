@@ -2,8 +2,7 @@ import React, { useEffect } from "react";
 import Modal from "@/components/ui/Modal";
 import TextInput from "@/components/form/TextInput";
 import Select from "@/components/form/Select";
-import AccentButton from "@/components/ui/AccentButton";
-import GrayButton from "@/components/ui/GrayButton";
+import Button from "@/components/ui/Button";
 
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -80,27 +79,16 @@ const UserFormModal = ({ isOpen, onClose, onSubmit, editingUser, roles, loading 
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={editingUser ? "Edit User" : "Add User"} size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={editingUser ? "Edit user" : "Add user"}>
       <form onSubmit={handleSubmit(submitHandler)} className="space-y-4">
-        <TextInput
-          label="Full Name"
-          placeholder="Enter full name"
-          {...register("full_name")}
-          error={errors.full_name?.message}
-        />
+        <TextInput label="Full name" autoFocus {...register("full_name")} error={errors.full_name?.message} />
+
+        <TextInput label="Email" type="email" {...register("email")} error={errors.email?.message} />
 
         <TextInput
-          label="Email"
-          type="email"
-          placeholder="Enter email"
-          {...register("email")}
-          error={errors.email?.message}
-        />
-
-        <TextInput
-          label={editingUser ? "Password (leave blank to keep current)" : "Password"}
+          label={editingUser ? "New password (leave empty to keep the current one)" : "Password"}
           type="password"
-          placeholder={editingUser ? "Enter new password" : "Enter password"}
+          autoComplete="new-password"
           {...register("password")}
           error={errors.password?.message}
         />
@@ -110,24 +98,17 @@ const UserFormModal = ({ isOpen, onClose, onSubmit, editingUser, roles, loading 
           value={watch("role_id") ?? ""}
           onChange={(val) => setValue("role_id", val, { shouldValidate: true })}
           options={roles}
-          placeholder="Select Role"
+          placeholder="Select role"
           error={errors.role_id?.message}
         />
 
-        <div className="pt-4 flex justify-end gap-3">
-          <div className="w-fit">
-            <GrayButton
-              text="Cancel"
-              onClick={() => {
-                reset(emptyValues);
-                onClose();
-              }}
-            />
-          </div>
-
-          <div className="w-fit">
-            <AccentButton type="submit" text={editingUser ? "Update User" : "Create User"} loading={loading} />
-          </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={loading}>
+            {editingUser ? "Save changes" : "Add user"}
+          </Button>
         </div>
       </form>
     </Modal>

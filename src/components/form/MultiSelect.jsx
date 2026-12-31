@@ -1,77 +1,25 @@
-import React from "react";
+import React, { useId } from "react";
 import SelectLib from "react-select";
+import Field from "./Field";
+import { getSelectProps } from "./selectStyles";
 
 const MultiSelect = ({ value = [], onChange, options = [], placeholder = "Select", error, label, ...rest }) => {
-  const customStyles = {
-    control: (base, state) => ({
-      ...base,
-      backgroundColor: "#fff",
-      borderColor: error ? "#f87171" : state.isFocused ? "var(--color-accent)" : "#d1d5db",
-      boxShadow: "none",
-      color: "#111827",
-    }),
-    menu: (base) => ({
-      ...base,
-      backgroundColor: "#fff",
-      color: "#111827",
-      zIndex: 9999,
-    }),
-    menuPortal: (base) => ({
-      ...base,
-      zIndex: 9999,
-      fontFamily: "Manrope, sans-serif",
-      fontSize: "0.875rem",
-    }),
-    multiValue: (base) => ({
-      ...base,
-      backgroundColor: "#f3f4f6",
-      borderRadius: "4px",
-      padding: "0 2px",
-    }),
-    multiValueLabel: (base) => ({
-      ...base,
-      color: "#111827",
-      fontSize: "0.875rem",
-    }),
-    multiValueRemove: (base) => ({
-      ...base,
-      color: "#6b7280",
-      ":hover": {
-        backgroundColor: "#f87171",
-        color: "#fff",
-      },
-    }),
-    option: (base, { isFocused, isSelected }) => ({
-      ...base,
-      backgroundColor: isSelected ? "var(--color-accent)" : isFocused ? "#d9e9cf" : "#fff",
-      color: isSelected ? "#fff" : "#111827",
-      cursor: "pointer",
-    }),
-    placeholder: (base) => ({
-      ...base,
-      color: "#6b7280",
-    }),
-  };
+  const id = useId();
 
   return (
-    <div className="w-full">
-      {label && <label className="block mb-1 text-sm font-medium text-gray-800">{label}</label>}
+    <Field id={id} label={label} error={error}>
       <SelectLib
+        inputId={id}
         isMulti
         options={options}
         value={options.filter((opt) => value.includes(opt.value))}
-        onChange={(selected) => onChange(selected ? selected.map((s) => s.value) : [])}
+        onChange={(selected) => onChange(selected.map((s) => s.value))}
         placeholder={placeholder}
-        styles={customStyles}
-        classNamePrefix="react-select"
-        menuPortalTarget={document.body}
-        classNames={{
-          menuList: () => "app-scrollbar",
-        }}
+        closeMenuOnSelect={false}
+        {...getSelectProps(error)}
         {...rest}
       />
-      {error && <p className="text-red-500 text-sm mt-1">{error}</p>}
-    </div>
+    </Field>
   );
 };
 

@@ -9,6 +9,8 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import token from "@/lib/utilities";
 import Notification from "@/components/ui/Notification";
 import Spinner from "@/components/ui/Spinner";
+import DefaultLayout from "@/layouts/DefaultLayout";
+import { dashboardPath } from "@/utils/rolePaths";
 
 // The first page most people see, so it stays in the main file
 import LoginPage from "@/pages/auth/LoginPage";
@@ -30,9 +32,8 @@ const ViewTeamPage = lazy(() => import("@/pages/teams/ViewTeamPage"));
 const ManagerTeam = lazy(() => import("@/pages/teams/ManagerTeam"));
 
 // Leads
-const ManageLeads = lazy(() => import("@/pages/leads/ManageLeads"));
+const LeadsPage = lazy(() => import("@/pages/leads/LeadsPage"));
 const LeadsImport = lazy(() => import("@/pages/leads/LeadsImport"));
-const SalesLeads = lazy(() => import("@/pages/leads/SalesLeads"));
 const LeadExport = lazy(() => import("@/pages/leadexport"));
 
 // Reports
@@ -48,9 +49,6 @@ const AdminSettings = lazy(() => import("@/pages/settings/AdminSettings"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 const protectedRoutes = [
-  // Any role
-  { path: "/change-password", element: ChangePasswordPage },
-
   // Dashboards
   { path: "/dashboard", element: SalesDashboard, roles: ["sales_rep"] },
   { path: "/admin/dashboard", element: AdminDashboard, roles: ["admin"] },
@@ -65,11 +63,11 @@ const protectedRoutes = [
   { path: "/manager/team", element: ManagerTeam, roles: ["manager"] },
 
   // Leads
-  { path: "/admin/leads", element: ManageLeads, roles: ["admin"] },
+  { path: "/admin/leads", element: LeadsPage, roles: ["admin"] },
   { path: "/admin/leads/import", element: LeadsImport, roles: ["admin"] },
   { path: "/admin/leads/export", element: LeadExport, roles: ["admin"] },
-  { path: "/manager/leads", element: ManageLeads, roles: ["manager"] },
-  { path: "/leads", element: SalesLeads, roles: ["sales_rep"] },
+  { path: "/manager/leads", element: LeadsPage, roles: ["manager"] },
+  { path: "/leads", element: LeadsPage, roles: ["sales_rep"] },
 
   // Reports
   { path: "/admin/reports", element: AdminReports, roles: ["admin"] },
@@ -82,17 +80,13 @@ const protectedRoutes = [
   { path: "/admin/settings", element: AdminSettings, roles: ["admin"] },
 ];
 
-const publicRoutes = [
-  { path: "/login", element: LoginPage },
-];
-
 function AppShell() {
   const navigate = useNavigate();
 
   useEffect(() => {
     // Initialize session (schedule auto-logout, handle immediate expiry)
-    token.initAuthSession(() => {
-      Notification.error("Your session expired. Please log in again.");
+    token.initAuthSession((expired) => {
+      if (expired) Notification.error("Your session expired. Please log in again.");
       navigate("/login", { replace: true });
     });
   }, [navigate]);
@@ -100,12 +94,7 @@ function AppShell() {
   const getDashboardRedirect = () => {
     if (!token.isAuthenticated() || token.isExpired()) return "/login";
 
-    const user = token.getUserData();
-    const role = user?.role?.value;
-
-    if (role === "admin") return "/admin/dashboard";
-    if (role === "manager") return "/manager/dashboard";
-    return "/dashboard"; // default for sales_rep or fallback
+    return dashboardPath(token.getUserData()?.role?.value);
   };
 
   return (
@@ -122,31 +111,45 @@ function AppShell() {
             {/* Root redirect by role */}
             <Route path="/" element={<Navigate to={getDashboardRedirect()} replace />} />
 
-            {/* Protected routes */}
-            {protectedRoutes.map((route, idx) => (
-              <Route
-                key={idx}
-                path={route.path}
-                element={
-                  <PrivateRoute allowedRoles={route.roles}>
-                    <route.element />
-                  </PrivateRoute>
-                }
-              />
-            ))}
+            {/* Protected routes: the menu stays in place while the page changes */}
+            <Route
+              element={
+                <PrivateRoute>
+                  <DefaultLayout />
+                </PrivateRoute>
+              }
+            >
+              {protectedRoutes.map((route) => (
+                <Route
+                  key={route.path}
+                  path={route.path}
+                  element={
+                    <PrivateRoute allowedRoles={route.roles}>
+                      <route.element />
+                    </PrivateRoute>
+                  }
+                />
+              ))}
+            </Route>
+
+            <Route
+              path="/change-password"
+              element={
+                <PrivateRoute>
+                  <ChangePasswordPage />
+                </PrivateRoute>
+              }
+            />
 
             {/* Public routes */}
-            {publicRoutes.map((route, idx) => (
-              <Route
-                key={idx}
-                path={route.path}
-                element={
-                  <PublicRoute>
-                    <route.element />
-                  </PublicRoute>
-                }
-              />
-            ))}
+            <Route
+              path="/login"
+              element={
+                <PublicRoute>
+                  <LoginPage />
+                </PublicRoute>
+              }
+            />
 
             {/* Not Found */}
             <Route path="*" element={<NotFound />} />

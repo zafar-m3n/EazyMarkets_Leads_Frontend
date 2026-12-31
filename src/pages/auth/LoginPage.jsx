@@ -1,23 +1,17 @@
-// src/pages/auth/LoginPage.jsx
 import React, { useState } from "react";
-import AuthLayout from "@/layouts/AuthLayout";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as Yup from "yup";
 import { useNavigate } from "react-router-dom";
 
+import AuthLayout from "@/layouts/AuthLayout";
 import API from "@/services/index";
 import Notification from "@/components/ui/Notification";
 import token from "@/lib/utilities";
-import Spinner from "@/components/ui/Spinner";
-
 import TextInput from "@/components/form/TextInput";
-import AccentButton from "@/components/ui/AccentButton";
-import Heading from "@/components/ui/Heading";
+import Button from "@/components/ui/Button";
+import { dashboardPath } from "@/utils/rolePaths";
 
-// ==========================
-// Validation Schema
-// ==========================
 const schema = Yup.object().shape({
   email: Yup.string().email("Invalid email").required("Email is required"),
   password: Yup.string().required("Password is required"),
@@ -44,25 +38,10 @@ const LoginPage = () => {
       });
 
       if (res.data.code === "OK") {
-        Notification.success(res.data.data?.message || "Login successful!");
-
-        // ✅ Save token and user data
         token.setAuthToken(res.data.data.token);
         token.setUserData(res.data.data.user);
-
-        // ✅ Schedule auto logout when token expires
         token.scheduleAutoLogout();
-
-        const userData = res.data.data.user;
-
-        // ✅ Redirect based on role
-        if (userData.role.value === "admin") {
-          navigate("/admin/dashboard");
-        } else if (userData.role.value === "manager") {
-          navigate("/manager/dashboard");
-        } else {
-          navigate("/dashboard");
-        }
+        navigate(dashboardPath(res.data.data.user.role.value));
       } else {
         Notification.error(res.data.error || "Unexpected response from server.");
       }
@@ -86,23 +65,29 @@ const LoginPage = () => {
 
   return (
     <AuthLayout>
-      <div className="bg-white shadow-2xl rounded-lg p-6 w-full max-w-md mx-auto border border-gray-100 transition-all duration-300">
-        <Heading className="text-center">
-          Welcome Back to <span className="text-accent">LeadHive</span>
-        </Heading>
+      <h1 className="font-display text-3xl font-semibold tracking-tight">Log in to LeadHive</h1>
+      <p className="mt-2 text-muted">Use the email and password your admin gave you.</p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-4">
-          <TextInput type="email" placeholder="Enter Your Email" {...register("email")} error={errors.email?.message} />
-          <TextInput
-            type="password"
-            placeholder="Enter Your Password"
-            {...register("password")}
-            error={errors.password?.message}
-          />
-
-          <AccentButton type="submit" loading={isSubmitting} spinner={<Spinner color="white" />} text="Login" />
-        </form>
-      </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-4" noValidate>
+        <TextInput
+          label="Email"
+          type="email"
+          autoComplete="email"
+          autoFocus
+          {...register("email")}
+          error={errors.email?.message}
+        />
+        <TextInput
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          {...register("password")}
+          error={errors.password?.message}
+        />
+        <Button type="submit" loading={isSubmitting} className="mt-2 w-full">
+          Log in
+        </Button>
+      </form>
     </AuthLayout>
   );
 };

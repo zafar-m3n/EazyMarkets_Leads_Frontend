@@ -1,14 +1,11 @@
 import React from "react";
+import Icon from "@/components/ui/Icon";
 
-const Spinner = ({ color = "accent", message }) => {
-  const borderColor = color === "white" ? "border-white" : "border-accent";
-
-  return (
-    <div className="flex justify-center items-center flex-col space-y-4">
-      <div className={`w-8 h-8 border-4 border-t-transparent ${borderColor} rounded-full animate-spin`}></div>
-      {message && <p className="text-gray-600">{message}</p>}
-    </div>
-  );
-};
+const Spinner = ({ message }) => (
+  <div role="status" className="flex flex-col items-center gap-3 py-6 text-center text-muted">
+    <Icon icon="lucide:loader-circle" width={28} className="animate-spin text-accent-ink" />
+    {message}
+  </div>
+);
 
 export default Spinner;

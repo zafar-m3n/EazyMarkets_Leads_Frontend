@@ -1,18 +1,16 @@
-// src/pages/admin/leads/LeadsImport.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import DefaultLayout from "@/layouts/DefaultLayout";
+import { Link, useNavigate } from "react-router-dom";
+import Papa from "papaparse";
 import API from "@/services/index";
-import Notification from "@/components/ui/Notification";
-import AccentButton from "@/components/ui/AccentButton";
-import GrayButton from "@/components/ui/GrayButton";
-import Icon from "@/components/ui/Icon";
-import Heading from "@/components/ui/Heading";
-import Modal from "@/components/ui/Modal";
-import Spinner from "@/components/ui/Spinner";
 import Select from "@/components/form/Select";
 import TextInput from "@/components/form/TextInput";
-import Papa from "papaparse";
+import Button from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/buttonClass";
+import Icon from "@/components/ui/Icon";
+import Modal from "@/components/ui/Modal";
+import Notification from "@/components/ui/Notification";
+import PageHeader from "@/components/ui/PageHeader";
+import Spinner from "@/components/ui/Spinner";
 
 const OTHER_SOURCE_VALUE = "__other__";
 
@@ -31,6 +29,23 @@ const NOTE_LABELS = {
 };
 
 const describeNote = (note) => NOTE_LABELS[note] || note;
+
+const Step = ({ number, title, done, children }) => (
+  <li className="card flex gap-4 p-5">
+    <span
+      className={`flex size-8 shrink-0 items-center justify-center rounded-full font-semibold tabular-nums ${
+        done ? "bg-accent text-on-accent" : "bg-raised text-muted"
+      }`}
+      aria-hidden="true"
+    >
+      {done ? <Icon icon="lucide:check" width={16} /> : number}
+    </span>
+    <div className="min-w-0 flex-1">
+      <h2 className="mb-2 font-display text-base leading-8 font-semibold">{title}</h2>
+      {children}
+    </div>
+  </li>
+);
 
 const LeadsImport = () => {
   const navigate = useNavigate();
@@ -222,7 +237,7 @@ const LeadsImport = () => {
     }
 
     if (selectedFallbackSource === OTHER_SOURCE_VALUE && !otherFallbackSource.trim()) {
-      Notification.error("Please enter a source name.");
+      Notification.error("Enter a name for the new source.");
       return;
     }
 
@@ -232,7 +247,9 @@ const LeadsImport = () => {
     };
 
     if (new Blob([JSON.stringify(payload)]).size > MAX_UPLOAD_BYTES) {
-      Notification.error("This file is too large to import in one go. Split it into smaller files and import them one by one.");
+      Notification.error(
+        "This file is too large to import in one go. Split it into smaller files and import them one by one.",
+      );
       return;
     }
 
@@ -253,14 +270,14 @@ const LeadsImport = () => {
       setPartialFailure(!status || status >= 500);
 
       Notification.error(error);
-      setResult({ success: false, error, details: err.response?.data?.details });
+      setResult({
+        success: false,
+        error,
+        details: err.response?.data?.details,
+      });
     } finally {
       setImporting(false);
     }
-  };
-
-  const handleCancel = () => {
-    navigate("/admin/leads");
   };
 
   const handleDownloadTemplate = () => {
@@ -287,352 +304,221 @@ const LeadsImport = () => {
     URL.revokeObjectURL(url);
   };
 
+  const notesList = (notes) => (
+    <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto text-[13px] app-scrollbar">
+      {notes.map((n, idx) => (
+        <li key={idx}>
+          <span className="text-muted tabular-nums">Row {n.index + 1}:</span>{" "}
+          {n.email || n.phone ? `${n.email || n.phone}, ` : ""}
+          {describeNote(n.note).toLowerCase()}
+        </li>
+      ))}
+    </ul>
+  );
+
+  const sourceMissing = selectedFallbackSource === OTHER_SOURCE_VALUE && !otherFallbackSource.trim();
+
   return (
-    <DefaultLayout>
-      <div className="space-y-6">
-        <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-            <div className="space-y-2">
-              <Heading>Import Leads</Heading>
-              <p className="max-w-2xl text-sm text-gray-600">
-                Upload your CSV file, review the preview, then import your leads.
-              </p>
-            </div>
+    <div className="space-y-5">
+      <div>
+        <Link
+          to="/admin/leads"
+          className="mb-3 inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-ink"
+        >
+          <Icon icon="lucide:chevron-left" width={16} />
+          Leads
+        </Link>
+        <PageHeader title="Import leads" description="Add many leads at once from a CSV file." />
+      </div>
 
-            <div className="flex flex-wrap gap-2">
-              <div className="w-fit">
-                <GrayButton text="Cancel" onClick={handleCancel} />
-              </div>
-              <div className="w-fit">
-                <AccentButton
-                  text={importing ? "Importing..." : "Import Leads"}
-                  onClick={handleImport}
-                  disabled={importing || rows.length === 0}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {result && (
-          <div
-            className={`rounded-3xl border p-5 shadow-sm ${
-              result.success ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"
-            }`}
-          >
-            {result.success ? (
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5">
-                  <Icon icon="mdi:check-circle-outline" width={22} />
+      {result &&
+        (result.success ? (
+          <section className="card border-accent/40 p-5" aria-live="polite">
+            <div className="flex items-start gap-3">
+              <Icon icon="lucide:circle-check" width={22} className="text-accent-ink" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{result.message || "Import finished."}</p>
+                {result.summary && (
+                  <dl className="mt-4 grid max-w-lg grid-cols-3 gap-3">
+                    {[
+                      ["In the file", result.summary.attempted],
+                      ["Imported", result.summary.inserted],
+                      ["Skipped", result.summary.duplicates_or_skipped],
+                    ].map(([label, value]) => (
+                      <div key={label} className="rounded-xl bg-raised p-3">
+                        <dt className="text-[13px] text-muted">{label}</dt>
+                        <dd className="mt-1 font-display text-2xl font-semibold tabular-nums">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {result.notes?.length > 0 && (
+                  <details className="mt-4">
+                    <summary className="cursor-pointer font-medium">Why rows were skipped</summary>
+                    {notesList(result.notes)}
+                  </details>
+                )}
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <Link to="/admin/leads" className={buttonClass()}>
+                    Go to leads
+                  </Link>
+                  <span className="text-[13px] text-muted tabular-nums">Opening by itself in {redirectIn} s</span>
                 </div>
-
-                <div className="flex-1">
-                  <p className="font-medium">{result.message || "Import completed."}</p>
-
-                  {result.summary && (
-                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-2xl border border-green-200 bg-white/80 p-4">
-                        <p className="text-xs uppercase tracking-wide text-green-700">Attempted</p>
-                        <p className="mt-1 text-xl font-semibold">{result.summary.attempted}</p>
-                      </div>
-                      <div className="rounded-2xl border border-green-200 bg-white/80 p-4">
-                        <p className="text-xs uppercase tracking-wide text-green-700">Imported</p>
-                        <p className="mt-1 text-xl font-semibold">{result.summary.inserted}</p>
-                      </div>
-                      <div className="rounded-2xl border border-green-200 bg-white/80 p-4">
-                        <p className="text-xs uppercase tracking-wide text-green-700">Skipped</p>
-                        <p className="mt-1 text-xl font-semibold">{result.summary.duplicates_or_skipped}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {!!(result.notes && result.notes.length) && (
-                    <div className="mt-4">
-                      <p className="font-medium">Import Notes</p>
-                      <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
-                        {result.notes.map((n, idx) => (
-                          <li key={idx}>
-                            Row {n.index + 1}:{" "}
-                            {n.email ? (
-                              <>
-                                <span className="font-mono">{n.email}</span>
-                                <span className="opacity-70"> – </span>
-                              </>
-                            ) : n.phone ? (
-                              <>
-                                <span className="font-mono">{n.phone}</span>
-                                <span className="opacity-70"> – </span>
-                              </>
-                            ) : null}
-                            {describeNote(n.note)}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <p className="text-sm">
-                      Redirecting to <span className="font-semibold">Leads</span> in{" "}
-                      <span className="font-semibold">{redirectIn}</span>s
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="card border-danger/40 p-5" role="alert">
+            <div className="flex items-start gap-3">
+              <Icon icon="lucide:circle-alert" width={22} className="text-danger-ink" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{partialFailure ? "Import not confirmed" : "Import failed"}</p>
+                <p className="mt-1 text-muted">{result.error}</p>
+                {partialFailure && (
+                  <div className="mt-3 rounded-xl bg-warning-soft p-4 text-warning-ink">
+                    <p className="font-medium">Some leads may have been imported</p>
+                    <p className="mt-1">
+                      Wait a few minutes, then upload the same file again. This is safe, because leads that are already
+                      saved are skipped.
                     </p>
-                    <div className="w-fit">
-                      <AccentButton text="Go to Leads now" onClick={() => navigate("/admin/leads")} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5">
-                  <Icon icon="mdi:alert-circle-outline" width={22} />
-                </div>
-
-                <div className="flex-1">
-                  <p className="font-medium">{partialFailure ? "Import not confirmed" : "Import failed"}</p>
-                  <p className="mt-1 text-sm">{result.error}</p>
-
-                  {partialFailure && (
-                    <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-800">
-                      <p className="text-sm font-medium">Some leads may have been imported</p>
-                      <p className="mt-1 text-sm">
-                        Wait a few minutes, then upload the same file again. This is safe, because leads that are
-                        already saved are skipped.
-                      </p>
-                      <div className="mt-3 w-fit">
-                        <AccentButton text="Check Leads list" onClick={() => navigate("/admin/leads")} />
-                      </div>
-                    </div>
-                  )}
-
-                  {result.details?.notes && result.details.notes.length > 0 && (
-                    <div className="mt-4">
-                      <p className="font-medium">Details</p>
-                      <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
-                        {result.details.notes.map((n, idx) => (
-                          <li key={idx}>
-                            Row {n.index + 1}:{" "}
-                            {n.email ? (
-                              <>
-                                <span className="font-mono">{n.email}</span>
-                                <span className="opacity-70"> – </span>
-                              </>
-                            ) : n.phone ? (
-                              <>
-                                <span className="font-mono">{n.phone}</span>
-                                <span className="opacity-70"> – </span>
-                              </>
-                            ) : null}
-                            {describeNote(n.note)}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="grid gap-6 xl:grid-cols-[1.35fr_1fr]">
-          <div className="space-y-6">
-            <div
-              className={`rounded-3xl border-2 border-dashed bg-white p-8 shadow-sm transition ${
-                isDragging ? "border-black" : "border-gray-300"
-              }`}
-              onDrop={onDrop}
-              onDragOver={onDragOver}
-              onDragLeave={onDragLeave}
-            >
-              <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleFilePick} />
-
-              <div className="flex flex-col items-center text-center">
-                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-gray-200 bg-gray-50">
-                  <Icon icon="mdi:file-delimited-outline" width={28} />
-                </div>
-
-                <h2 className="text-lg font-semibold text-gray-900">Upload CSV File</h2>
-                <p className="mt-2 max-w-md text-sm text-gray-600">
-                  Drag and drop your file here or choose it from your device.
-                </p>
-
-                <div className="mt-5 w-fit">
-                  <AccentButton text="Choose File" onClick={() => fileInputRef.current?.click()} />
-                </div>
-
-                {file && (
-                  <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-700">
-                    <Icon icon="mdi:file-outline" width={18} />
-                    <span className="font-medium">{file.name}</span>
+                    <Link to="/admin/leads" className={`${buttonClass("secondary", "sm")} mt-3`}>
+                      Check the leads list
+                    </Link>
                   </div>
                 )}
-
-                {parseError && <p className="mt-3 text-sm text-red-600">{parseError}</p>}
+                {result.details?.notes?.length > 0 && notesList(result.details.notes)}
               </div>
             </div>
+          </section>
+        ))}
 
-            {rows.length > 0 && (
-              <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-                <div className="flex flex-col gap-3 border-b border-gray-200 px-5 py-4 md:flex-row md:items-center md:justify-between">
-                  <div>
-                    <h3 className="text-lg font-medium text-gray-900">Preview</h3>
-                    <p className="text-sm text-gray-600">First 5 rows from the uploaded file</p>
-                  </div>
+      <ol className="space-y-4">
+        <Step number={1} title="Get the file ready" done={!!file}>
+          <p className="text-muted">
+            Use our template so the columns match. Each lead needs a name, and an email or a phone number.
+          </p>
+          {schema?.fields?.length > 0 && (
+            <p className="mt-3 flex flex-wrap gap-1.5">
+              {schema.fields.map((field) => (
+                <code key={field} className="rounded-md bg-raised px-2 py-0.5 text-[13px]">
+                  {field}
+                </code>
+              ))}
+            </p>
+          )}
+          <Button
+            variant="secondary"
+            icon="lucide:file-down"
+            className="mt-4"
+            onClick={handleDownloadTemplate}
+            disabled={!schema?.fields}
+            loading={schemaLoading}
+          >
+            Download template
+          </Button>
+        </Step>
 
-                  <div className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-700">
-                    Parsed <span className="font-semibold">{rows.length}</span> rows
-                  </div>
-                </div>
+        <Step number={2} title="Upload it" done={rows.length > 0}>
+          <div
+            className={`flex flex-col items-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
+              isDragging ? "border-accent bg-accent-soft" : "border-line-strong"
+            }`}
+            onDrop={onDrop}
+            onDragOver={onDragOver}
+            onDragLeave={onDragLeave}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv"
+              className="sr-only"
+              onChange={handleFilePick}
+              aria-label="CSV file"
+            />
+            <Icon icon="lucide:file-spreadsheet" width={28} className="text-faint" />
+            <p className="mt-3 font-medium">{file ? file.name : "Drop the CSV file here"}</p>
+            <p className="mt-1 text-[13px] text-muted">
+              {rows.length > 0 ? `${rows.length.toLocaleString()} rows found` : "or choose it from your computer"}
+            </p>
+            <Button variant="secondary" size="sm" className="mt-4" onClick={() => fileInputRef.current?.click()}>
+              {file ? "Choose another file" : "Choose file"}
+            </Button>
+            {parseError && <p className="mt-3 text-[13px] text-danger-ink">{parseError}</p>}
+          </div>
 
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-sm">
-                    <thead>
-                      <tr className="bg-gray-50">
+          {rows.length > 0 && (
+            <div className="mt-4 overflow-hidden rounded-xl border border-line">
+              <p className="border-b border-line bg-raised px-4 py-2 text-[13px] text-muted">The first 5 rows</p>
+              <div className="overflow-x-auto app-scrollbar">
+                <table className="min-w-full text-[13px]">
+                  <thead>
+                    <tr className="border-b border-line text-left text-muted">
+                      {previewHeaders.map((h) => (
+                        <th key={h} className="px-4 py-2 font-medium whitespace-nowrap">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {previewRows.map((r, i) => (
+                      <tr key={i}>
                         {previewHeaders.map((h) => (
-                          <th key={h} className="px-4 py-3 text-left font-medium text-gray-700">
-                            {h}
-                          </th>
+                          <td key={h} className="px-4 py-2 align-top whitespace-pre-wrap">
+                            {String(r[h] ?? "")}
+                          </td>
                         ))}
                       </tr>
-                    </thead>
-                    <tbody>
-                      {previewRows.map((r, i) => (
-                        <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50/50"}>
-                          {previewHeaders.map((h) => (
-                            <td key={h} className="whitespace-pre-wrap px-4 py-3 align-top text-gray-800">
-                              {String(r[h] ?? "")}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 px-5 py-4">
-                  <div className="w-fit">
-                    <GrayButton text="Cancel" onClick={handleCancel} />
-                  </div>
-                  <div className="w-fit">
-                    <AccentButton
-                      text={importing ? "Importing..." : "Import Leads"}
-                      onClick={handleImport}
-                      disabled={importing || rows.length === 0}
-                    />
-                  </div>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </div>
+            </div>
+          )}
+        </Step>
+
+        <Step number={3} title="Import" done={!!result?.success}>
+          <div className="max-w-md space-y-4">
+            <Select
+              label="Source for leads without one in the file (optional)"
+              value={selectedFallbackSource}
+              onChange={(value) => {
+                setSelectedFallbackSource(value);
+                if (value !== OTHER_SOURCE_VALUE) setOtherFallbackSource("");
+              }}
+              options={sourceOptions}
+              placeholder={sourcesLoading ? "Loading sources..." : "No source"}
+              isDisabled={sourcesLoading}
+              isClearable
+            />
+            {selectedFallbackSource === OTHER_SOURCE_VALUE && (
+              <TextInput
+                label="New source name"
+                value={otherFallbackSource}
+                onChange={(e) => setOtherFallbackSource(e.target.value)}
+                error={sourceMissing ? "Enter a name for the new source" : undefined}
+              />
             )}
+            <p className="text-[13px] text-muted">
+              Leads already in LeadHive (same email or phone) are skipped. Big files are saved 300 rows at a time.
+            </p>
+            <Button
+              icon="lucide:upload"
+              onClick={handleImport}
+              disabled={rows.length === 0 || sourceMissing}
+              loading={importing}
+            >
+              {rows.length > 0 ? `Import ${rows.length.toLocaleString()} rows` : "Import"}
+            </Button>
           </div>
+        </Step>
+      </ol>
 
-          <div className="space-y-6">
-            <div className="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm">
-              <div className="mb-5 flex items-start gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-gray-200 bg-gray-50">
-                  <Icon icon="mdi:tune-variant" width={20} />
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-medium text-gray-900">Import Settings</h3>
-                  <p className="mt-1 text-sm text-gray-600">
-                    Choose a source for leads that do not already have one in the file.
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <Select
-                  label="Fallback Source"
-                  value={selectedFallbackSource}
-                  onChange={(value) => {
-                    setSelectedFallbackSource(value);
-                    if (value !== OTHER_SOURCE_VALUE) {
-                      setOtherFallbackSource("");
-                    }
-                  }}
-                  options={sourceOptions}
-                  placeholder={sourcesLoading ? "Loading sources..." : "Select source"}
-                  isDisabled={sourcesLoading}
-                />
-
-                {selectedFallbackSource === OTHER_SOURCE_VALUE && (
-                  <TextInput
-                    label="Source Name"
-                    placeholder="Enter source name"
-                    value={otherFallbackSource}
-                    onChange={(e) => setOtherFallbackSource(e.target.value)}
-                  />
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm">
-              <div className="mb-5 flex items-start gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-gray-200 bg-gray-50">
-                  <Icon icon="mdi:file-document-outline" width={20} />
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-medium text-gray-900">CSV Template</h3>
-                  <p className="mt-1 text-sm text-gray-600">
-                    Download the template to make sure your file has the expected columns.
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-                <p className="text-sm text-gray-700">
-                  Large files are processed in batches of <span className="font-semibold">300 rows</span>. If an error
-                  occurs partway through, rows from earlier batches may already be imported.
-                </p>
-              </div>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                <div className="w-fit">
-                  <AccentButton text="Download Template CSV" onClick={handleDownloadTemplate} />
-                </div>
-              </div>
-
-              <div className="mt-5">
-                {schemaLoading ? (
-                  <p className="text-sm text-gray-500">Loading template...</p>
-                ) : schema?.fields?.length ? (
-                  <>
-                    <p className="mb-3 text-sm font-medium text-gray-900">Included Columns</p>
-                    <div className="flex flex-wrap gap-2">
-                      {schema.fields.map((field) => (
-                        <span
-                          key={field}
-                          className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium text-gray-700"
-                        >
-                          {field}
-                        </span>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-sm text-gray-500">No template available.</p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Also covers the menu, so nobody leaves by accident */}
-        <Modal
-          isOpen={importing}
-          onClose={() => {}}
-          title="Importing leads"
-          size="sm"
-          closeButton={false}
-          closeOnOverlayClick={false}
-          disableEscapeClose
-        >
-          <Spinner message="Please keep this page open. Large files can take a few minutes." />
-        </Modal>
-      </div>
-    </DefaultLayout>
+      {/* Also covers the menu, so nobody leaves by accident */}
+      <Modal isOpen={importing} onClose={() => {}} title="Importing leads" size="sm" closeButton={false}>
+        <Spinner message="Please keep this page open. Large files can take a few minutes." />
+      </Modal>
+    </div>
   );
 };
 

@@ -1,21 +1,43 @@
 import React from "react";
-import logo from "@/assets/logo.png";
+import Logo from "@/components/ui/Logo";
 
+const RINGS = [90, 170, 250, 330, 410, 490, 570];
+
+// The rings spread out once, like a call going out.
 const AuthLayout = ({ children }) => {
   return (
-    <div className="min-h-screen flex flex-col md:flex-row font-dm-sans bg-white transition-colors duration-300">
-      <div
-        className="
-          flex items-center justify-center w-full md:w-1/3 py-6 shadow-lg md:shadow-2xl
-          bg-gradient-to-br from-white via-accent/30 to-white
-        "
-      >
-        <img src={logo} alt="Logo" className="h-12 md:h-16 object-contain transition-all duration-300" />
+    <div className="flex min-h-dvh flex-col lg:flex-row">
+      <div className="relative flex shrink-0 flex-col justify-between overflow-hidden bg-navy p-6 text-white lg:w-[44%] lg:p-12">
+        <svg
+          viewBox="-600 -600 1200 1200"
+          aria-hidden="true"
+          className="absolute top-1/2 left-0 h-[150%] -translate-x-1/2 -translate-y-1/2 lg:h-[110%]"
+        >
+          {RINGS.map((radius, i) => (
+            <circle
+              key={radius}
+              className="auth-ring"
+              style={{ animationDelay: `${i * 90}ms` }}
+              r={radius}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="14"
+              strokeOpacity={0.5 - i * 0.065}
+            />
+          ))}
+        </svg>
+
+        <div className="relative self-start rounded-xl bg-white px-4 py-3">
+          <Logo />
+        </div>
+        <p className="relative hidden max-w-sm font-display text-5xl leading-[1.05] font-semibold tracking-tight lg:block">
+          No lead left on hold.
+        </p>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-6 text-gray-800">
-        <div className="w-full max-w-md">{children}</div>
-      </div>
+      <main className="flex flex-1 items-center justify-center p-6">
+        <div className="w-full max-w-sm">{children}</div>
+      </main>
     </div>
   );
 };

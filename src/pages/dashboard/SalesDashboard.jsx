@@ -1,178 +1,113 @@
-// src/pages/sales/SalesDashboard.jsx
-import React, { useEffect, useMemo, useState } from "react";
-import DefaultLayout from "@/layouts/DefaultLayout";
+import React from "react";
+import { useNavigate } from "react-router-dom";
 import API from "@/services/index";
-import Notification from "@/components/ui/Notification";
-import Heading from "@/components/ui/Heading";
-import Table from "@/components/ui/Table";
-import Badge from "@/components/ui/Badge";
-import { getStatusColor, getSourceColor } from "@/utils/leadColors";
+import BarList, { BarsSkeleton } from "@/components/charts/BarList";
+import DailyColumns from "@/components/charts/DailyColumns";
+import PageHeader from "@/components/ui/PageHeader";
+import Panel from "@/components/ui/Panel";
+import StatCard from "@/components/ui/StatCard";
+import { useLoad } from "@/hooks/useLoad";
+import token from "@/lib/utilities";
+import { formatDate } from "@/utils/formatDate";
+import { statusBars } from "@/utils/leadColors";
+import { lastContact } from "@/utils/leadText";
+import { showLeads } from "@/pages/leads/useLeadsList";
+import LeadList from "./LeadList";
 
-import { ResponsiveContainer, CartesianGrid, Tooltip, XAxis, YAxis, BarChart, Bar } from "recharts";
+const WAITING = { orderBy: "updated_at", orderDir: "ASC" };
+
+// The last 14 days, with days that had no leads filled in. Days are counted in UTC, like the server.
+const lastFourteenDays = (rows) => {
+  const counts = new Map(rows.map((row) => [row.day, Number(row.count) || 0]));
+  return Array.from({ length: 14 }, (_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() - 13 + i);
+    const day = date.toLocaleDateString("en-CA", { timeZone: "UTC" });
+    return { day, count: counts.get(day) ?? 0 };
+  });
+};
 
 const SalesDashboard = () => {
-  const [loading, setLoading] = useState(false);
-  // summary: { totals, byStatus, recentAssigned[], dailyIntakeLast14[] }
-  const [summary, setSummary] = useState(null);
+  const navigate = useNavigate();
+  const firstName = token.getUserData()?.full_name?.split(" ")[0];
 
-  const fetchSummary = async () => {
-    try {
-      setLoading(true);
-      const res = await API.private.getSalesRepDashboardSummary({ recentLimit: 8 });
-      const code = res?.data?.code;
-      const payload = res?.data?.data;
-      if (code === "OK" && payload) {
-        setSummary(payload);
-      } else {
-        Notification.error(res?.data?.error || "Failed to load sales rep dashboard");
-      }
-    } catch (err) {
-      console.error("[SalesDashboard] getSalesRepDashboardSummary error:", err);
-      Notification.error(err?.response?.data?.error || "Failed to load sales rep dashboard");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data } = useLoad(
+    () => API.private.getSalesRepDashboardSummary({ recentLimit: 6 }),
+    "Failed to load the dashboard",
+  );
+  const { data: waiting } = useLoad(
+    () => API.private.getLeads({ ...WAITING, page: 1, limit: 6 }),
+    "Failed to load the leads waiting for a call",
+  );
 
-  useEffect(() => {
-    fetchSummary();
-  }, []);
-
-  // ------- Data shaping -------
-  const statusChartData = useMemo(() => {
-    if (!summary?.byStatus) return [];
-    return summary.byStatus.map((row, idx) => ({
-      name: row?.LeadStatus?.label || row?.LeadStatus?.value || `Status #${row?.status_id ?? idx + 1}`,
-      count: Number(row?.count || 0),
-    }));
-  }, [summary]);
-
-  // Fill missing dates for the last 14 days so the chart is continuous
-  const intakeChartData = useMemo(() => {
-    const rows = summary?.dailyIntakeLast14 || [];
-    const map = new Map(rows.map((r) => [r.day, Number(r.count || 0)]));
-    const out = [];
-    const today = new Date();
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const key = d.toLocaleDateString("en-CA", { timeZone: "UTC" }); // YYYY-MM-DD, same day as the server
-      out.push({ day: key, count: map.get(key) ?? 0 });
-    }
-    return out;
-  }, [summary]);
-
-  // ------- Tables -------
-  const assignedColumns = [
-    { key: "lead_name", label: "Lead" },
-    { key: "email", label: "Email" },
-    { key: "company", label: "Company" },
-    { key: "status", label: "Status" },
-    { key: "source", label: "Source" },
-    { key: "assigned_at", label: "Assigned" },
-  ];
-
-  const recentAssignedRows = (summary?.recentAssigned || []).map((a) => ({
-    id: a.id,
-    lead_name: [a?.Lead?.first_name, a?.Lead?.last_name].filter(Boolean).join(" ") || "-",
-    email: a?.Lead?.email || "-",
-    company: a?.Lead?.company || "-",
-    status: a?.Lead?.LeadStatus?.label || a?.Lead?.LeadStatus?.value || "-",
-    source: a?.Lead?.LeadSource?.label || a?.Lead?.LeadSource?.value || "-",
-    assigned_at: a?.assigned_at,
-  }));
-
-  const renderCell = (row, col) => {
-    switch (col.key) {
-      case "status":
-        return <Badge text={row.status} color={getStatusColor(row.status)} size="sm" rounded="rounded" />;
-      case "source":
-        return <Badge text={row.source} color={getSourceColor(row.source)} size="sm" rounded="rounded" />;
-      case "assigned_at":
-        return row.assigned_at ? new Date(row.assigned_at).toLocaleString() : "-";
-      default:
-        return row[col.key] || "-";
-    }
-  };
-
-  const totals = summary?.totals || {};
-  const assigned = loading ? "—" : totals.assigned ?? 0;
-  const inboxNew = loading ? "—" : totals.inboxNew ?? 0;
-  const newThisWeek = loading ? "—" : totals.newThisWeek ?? 0;
-  const avgAgeDays = loading ? "—" : Math.round((totals.avgAgeDays ?? 0) * 10) / 10;
+  const newStatus = data?.byStatus.find((row) => row.LeadStatus?.value === "new");
 
   return (
-    <DefaultLayout>
-      <div className="space-y-6">
-        {/* Heading */}
-        <div className="flex justify-between items-center">
-          <Heading>Sales Rep Dashboard</Heading>
-        </div>
+    <div className="space-y-6">
+      <PageHeader title={firstName ? `Hello, ${firstName}` : "Dashboard"} description="Your leads at a glance." />
 
-        {/* KPI Cards (Rep-focused) */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-gray-200 p-4 bg-white">
-            <div className="text-sm text-gray-500">Assigned Leads</div>
-            <div className="mt-1 text-2xl font-semibold text-gray-900">{assigned}</div>
-          </div>
-          <div className="rounded-xl border border-gray-200 p-4 bg-white">
-            <div className="text-sm text-gray-500">Inbox (New)</div>
-            <div className="mt-1 text-2xl font-semibold text-gray-900">{inboxNew}</div>
-          </div>
-          <div className="rounded-xl border border-gray-200 p-4 bg-white">
-            <div className="text-sm text-gray-500">New This Week</div>
-            <div className="mt-1 text-2xl font-semibold text-gray-900">{newThisWeek}</div>
-          </div>
-          <div className="rounded-xl border border-gray-200 p-4 bg-white">
-            <div className="text-sm text-gray-500">Avg Lead Age (days)</div>
-            <div className="mt-1 text-2xl font-semibold text-gray-900">{avgAgeDays}</div>
-          </div>
-        </div>
-
-        {/* Leads by Status */}
-        <section className="rounded-xl border border-gray-200 p-5 bg-white">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Leads by Status</h2>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={statusChartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="count" name="Leads" fill="#3B82F6" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        {/* 14-Day Intake */}
-        <section className="rounded-xl border border-gray-200 p-5 bg-white">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Daily Intake (Last 14 Days)</h2>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={intakeChartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="day" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="count" name="Leads" fill="#F59E0B" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        {/* Recently Assigned To Me */}
-        <section className="rounded-xl border border-gray-200 p-5 bg-white">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Recently Assigned To Me</h2>
-          <Table
-            columns={assignedColumns}
-            data={recentAssignedRows}
-            emptyMessage={loading ? "Loading..." : "No recent assignments found."}
-            renderCell={renderCell}
-          />
-        </section>
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <StatCard label="My leads" value={data?.totals.assigned} onClick={() => showLeads(navigate)} />
+        <StatCard
+          label="Still new"
+          value={data?.totals.inboxNew}
+          hint="Not called yet"
+          onClick={newStatus && (() => showLeads(navigate, { statusIds: [newStatus.status_id] }))}
+        />
+        <StatCard label="Added this week" value={data?.totals.newThisWeek} hint="In the last 7 days" />
+        <StatCard label="Average lead age" value={data?.totals.avgAgeDays} decimals={1} hint="Days since added" />
       </div>
-    </DefaultLayout>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel
+          title="Call next"
+          action={
+            <button
+              type="button"
+              onClick={() => showLeads(navigate, WAITING)}
+              className="text-[13px] font-medium text-accent-ink hover:underline"
+            >
+              See all
+            </button>
+          }
+        >
+          <LeadList
+            leads={waiting?.leads}
+            note={(lead) => `Last contact: ${lastContact(lead).toLowerCase()}`}
+            empty="You have no leads yet."
+          />
+        </Panel>
+        <Panel title="Newly assigned to you">
+          <LeadList
+            leads={data?.recentAssigned.map((row) => row.Lead)}
+            note={(lead) => `Assigned ${formatDate(lead.assigned_at).toLowerCase()}`}
+            empty="New leads appear here as soon as they are given to you."
+          />
+        </Panel>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="My leads by status">
+          {data ? (
+            <BarList
+              rows={statusBars(data.byStatus)}
+              onSelect={(row) => showLeads(navigate, { statusIds: [row.key] })}
+            />
+          ) : (
+            <BarsSkeleton />
+          )}
+        </Panel>
+        <Panel title="Leads added, last 14 days">
+          {!data ? (
+            <BarsSkeleton />
+          ) : data.dailyIntakeLast14.some((row) => Number(row.count) > 0) ? (
+            <DailyColumns days={lastFourteenDays(data.dailyIntakeLast14)} />
+          ) : (
+            <p className="py-6 text-center text-muted">No new leads in the last 14 days.</p>
+          )}
+        </Panel>
+      </div>
+    </div>
   );
 };
 
