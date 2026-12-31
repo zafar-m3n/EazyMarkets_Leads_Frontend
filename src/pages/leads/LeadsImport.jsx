@@ -494,6 +494,7 @@ const LeadsImport = () => {
             {selectedFallbackSource === OTHER_SOURCE_VALUE && (
               <TextInput
                 label="New source name"
+                placeholder="e.g., LinkedIn"
                 value={otherFallbackSource}
                 onChange={(e) => setOtherFallbackSource(e.target.value)}
                 error={sourceMissing ? "Enter a name for the new source" : undefined}

@@ -73,7 +73,8 @@ const Pagination = ({
                 type="number"
                 min={1}
                 max={lastPage}
-                className="field !min-h-9 !w-16 !py-1 text-[13px]"
+                placeholder={`1–${lastPage}`}
+                className="field !min-h-9 !w-20 !py-1 text-[13px]"
               />
             </form>
           )}

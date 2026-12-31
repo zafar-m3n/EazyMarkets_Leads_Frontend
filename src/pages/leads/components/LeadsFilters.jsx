@@ -5,6 +5,7 @@ import Select from "@/components/form/Select";
 import TextInput from "@/components/form/TextInput";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { gsap, seconds, useGSAP } from "@/lib/motion";
 import { formatDay } from "@/utils/formatDate";
 import { DEFAULT_FILTERS } from "../useLeadsList";
@@ -27,6 +28,7 @@ const SORT_DIRECTIONS = [
 
 const LeadsFilters = ({ filters, onChange, statuses, sources, assignees }) => {
   const [open, setOpen] = useState(false);
+  const isDesktop = useIsDesktop();
   const panelRef = useRef(null);
   const { search, statusIds, sourceIds, assigneeIds, orderBy, orderDir, assignedFrom, assignedTo } = filters;
 
@@ -76,7 +78,7 @@ const LeadsFilters = ({ filters, onChange, statuses, sources, assignees }) => {
             type="search"
             icon="lucide:search"
             aria-label="Search leads"
-            placeholder="Search name, email or phone"
+            placeholder={isDesktop ? "Name, phone or email" : "Name or phone"} // the longer one is cut off on a phone
             value={search}
             onChange={(e) => onChange({ search: e.target.value })}
           />
@@ -124,6 +126,7 @@ const LeadsFilters = ({ filters, onChange, statuses, sources, assignees }) => {
             )}
             <DateInput
               label="Assigned from"
+              placeholder="Any date"
               value={assignedFrom}
               onChange={(day) => onChange({ assignedFrom: day })}
               max={assignedTo}
@@ -131,6 +134,7 @@ const LeadsFilters = ({ filters, onChange, statuses, sources, assignees }) => {
             />
             <DateInput
               label="Assigned until"
+              placeholder="Any date"
               value={assignedTo}
               onChange={(day) => onChange({ assignedTo: day })}
               min={assignedFrom}

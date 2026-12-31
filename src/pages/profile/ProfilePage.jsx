@@ -102,6 +102,7 @@ const ProfilePage = () => {
             <TextInput
               label="Current password"
               type="password"
+              placeholder="The one you use now"
               autoComplete="current-password"
               error={errors.current_password?.message}
               {...register("current_password")}
@@ -109,6 +110,7 @@ const ProfilePage = () => {
             <TextInput
               label="New password"
               type="password"
+              placeholder="At least 8 characters"
               autoComplete="new-password"
               error={errors.new_password?.message}
               {...register("new_password")}
@@ -116,6 +118,7 @@ const ProfilePage = () => {
             <TextInput
               label="Confirm new password"
               type="password"
+              placeholder="Same password again"
               autoComplete="new-password"
               error={errors.confirm_new_password?.message}
               {...register("confirm_new_password")}

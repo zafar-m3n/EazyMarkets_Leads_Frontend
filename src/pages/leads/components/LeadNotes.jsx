@@ -51,7 +51,13 @@ const Note = ({ note, canManage, onSave, onDelete }) => {
           <p className="mt-0.5 leading-relaxed break-words whitespace-pre-wrap">{note.body}</p>
         ) : (
           <div className="mt-1 space-y-2">
-            <TextArea aria-label="Note" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
+            <TextArea
+              aria-label="Note"
+              placeholder="What happened on the call?"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              autoFocus
+            />
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={saving}>
                 Cancel

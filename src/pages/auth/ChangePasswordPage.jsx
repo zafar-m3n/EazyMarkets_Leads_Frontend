@@ -55,6 +55,7 @@ const ChangePasswordPage = () => {
         <TextInput
           label="Current password"
           type="password"
+          placeholder="The one you use now"
           autoComplete="current-password"
           autoFocus
           {...register("current_password")}
@@ -63,6 +64,7 @@ const ChangePasswordPage = () => {
         <TextInput
           label="New password"
           type="password"
+          placeholder="At least 8 characters"
           autoComplete="new-password"
           {...register("new_password")}
           error={errors.new_password?.message}
@@ -70,6 +72,7 @@ const ChangePasswordPage = () => {
         <TextInput
           label="Confirm new password"
           type="password"
+          placeholder="Same password again"
           autoComplete="new-password"
           {...register("confirm_new_password")}
           error={errors.confirm_new_password?.message}

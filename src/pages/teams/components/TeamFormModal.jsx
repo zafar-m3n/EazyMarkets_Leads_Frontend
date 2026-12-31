@@ -82,7 +82,13 @@ const TeamFormModal = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={editingTeam ? "Edit team" : "Add team"}>
       <form onSubmit={handleSubmit(submitHandler)} className="space-y-4">
-        <TextInput label="Team name" autoFocus {...register("name")} error={errors.name?.message} />
+        <TextInput
+          label="Team name"
+          placeholder="e.g., Europe sales"
+          autoFocus
+          {...register("name")}
+          error={errors.name?.message}
+        />
 
         {/* Managers (multi-select) */}
         <MultiSelect
@@ -90,7 +96,7 @@ const TeamFormModal = ({
           value={watch("manager_ids") || []}
           onChange={(ids) => setValue("manager_ids", ids)}
           options={managers}
-          placeholder="Select managers"
+          placeholder="Choose managers"
           error={errors.manager_ids?.message}
         />
 
@@ -100,7 +106,7 @@ const TeamFormModal = ({
           value={watch("members") || []}
           onChange={(ids) => setValue("members", ids)}
           options={memberOptions}
-          placeholder="Select reps"
+          placeholder="Choose reps"
           error={errors.members?.message}
         />
 

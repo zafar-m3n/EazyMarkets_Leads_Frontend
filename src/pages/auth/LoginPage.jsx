@@ -72,6 +72,7 @@ const LoginPage = () => {
         <TextInput
           label="Email"
           type="email"
+          placeholder="name@example.com"
           autoComplete="email"
           autoFocus
           {...register("email")}
@@ -80,6 +81,7 @@ const LoginPage = () => {
         <TextInput
           label="Password"
           type="password"
+          placeholder="Your password"
           autoComplete="current-password"
           {...register("password")}
           error={errors.password?.message}

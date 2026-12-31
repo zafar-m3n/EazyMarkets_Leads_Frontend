@@ -81,13 +81,26 @@ const UserFormModal = ({ isOpen, onClose, onSubmit, editingUser, roles, loading 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={editingUser ? "Edit user" : "Add user"}>
       <form onSubmit={handleSubmit(submitHandler)} className="space-y-4">
-        <TextInput label="Full name" autoFocus {...register("full_name")} error={errors.full_name?.message} />
+        <TextInput
+          label="Full name"
+          placeholder="e.g., Maria Costa"
+          autoFocus
+          {...register("full_name")}
+          error={errors.full_name?.message}
+        />
 
-        <TextInput label="Email" type="email" {...register("email")} error={errors.email?.message} />
+        <TextInput
+          label="Email"
+          type="email"
+          placeholder="name@example.com"
+          {...register("email")}
+          error={errors.email?.message}
+        />
 
         <TextInput
           label={editingUser ? "New password (leave empty to keep the current one)" : "Password"}
           type="password"
+          placeholder="At least 8 characters"
           autoComplete="new-password"
           {...register("password")}
           error={errors.password?.message}
@@ -98,7 +111,7 @@ const UserFormModal = ({ isOpen, onClose, onSubmit, editingUser, roles, loading 
           value={watch("role_id") ?? ""}
           onChange={(val) => setValue("role_id", val, { shouldValidate: true })}
           options={roles}
-          placeholder="Select role"
+          placeholder="Choose a role"
           error={errors.role_id?.message}
         />
 

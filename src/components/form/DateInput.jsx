@@ -7,7 +7,15 @@ const toDate = (iso) => (iso ? new Date(`${iso}T00:00`) : null);
 const EARLIEST = "2020-01-01";
 
 // Dates go in and out as YYYY-MM-DD text.
-const DateInput = ({ label, value, onChange, min = EARLIEST, max, isClearable = false }) => {
+const DateInput = ({
+  label,
+  value,
+  onChange,
+  min = EARLIEST,
+  max,
+  isClearable = false,
+  placeholder = "DD-MM-YYYY",
+}) => {
   const id = useId();
 
   return (
@@ -20,7 +28,7 @@ const DateInput = ({ label, value, onChange, min = EARLIEST, max, isClearable = 
         maxDate={toDate(max) || new Date()}
         isClearable={isClearable}
         dateFormat="dd-MM-yyyy"
-        placeholderText="Select date"
+        placeholderText={placeholder}
         autoComplete="off"
         className="field"
         popperProps={{ strategy: "fixed" }}

@@ -13,7 +13,7 @@ const COUNTRIES = defaultCountries.map(([name, iso2, dialCode, , ...rest]) => [
 ]);
 const LONG_PHONE_MASK = ".".repeat(32);
 
-const PhoneInput = ({ value, onChange, error, label }) => {
+const PhoneInput = ({ value, onChange, error, label, placeholder }) => {
   const id = useId();
 
   return (
@@ -25,6 +25,7 @@ const PhoneInput = ({ value, onChange, error, label }) => {
         defaultMask={LONG_PHONE_MASK}
         value={value}
         onChange={onChange}
+        placeholder={placeholder}
         inputProps={{ id }}
       />
     </Field>
