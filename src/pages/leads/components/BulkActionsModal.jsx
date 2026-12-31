@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import Select from "@/components/form/Select";
 import AccentButton from "@/components/ui/AccentButton";
@@ -11,7 +11,6 @@ import GrayButton from "@/components/ui/GrayButton";
  * - isOpen: boolean
  * - onClose: function
  * - selectedCount: number
- * - selectedIds: number[] | string[]
  * - targetOptions: [{ value, label }]                 // assignee options
  * - statusOptions: [{ value, label }]                 // statuses (id->value)
  * - sourceOptions: [{ value, label }]                 // sources (id->value)
@@ -19,13 +18,11 @@ import GrayButton from "@/components/ui/GrayButton";
  * - onBulkStatus: async ({ statusId }) => void
  * - onBulkSource: async ({ sourceId }) => void
  * - onBulkDelete: async () => void
- * - canAssign: boolean
  */
 const BulkActionsModal = ({
   isOpen,
   onClose,
   selectedCount = 0,
-  selectedIds = [],
   targetOptions = [],
   statusOptions = [],
   sourceOptions = [],
@@ -33,15 +30,7 @@ const BulkActionsModal = ({
   onBulkStatus,
   onBulkSource,
   onBulkDelete,
-  canAssign = true,
 }) => {
-  const availableActions = useMemo(() => {
-    const list = [];
-    if (canAssign) list.push("assign");
-    list.push("status", "source", "delete");
-    return list;
-  }, [canAssign]);
-
   // Active tab/action (null = render nothing)
   const [activeAction, setActiveAction] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -154,7 +143,7 @@ const BulkActionsModal = ({
     >
       {/* In-modal action buttons */}
       <div className="flex justify-center items-center gap-2 mb-5">
-        {canAssign && <ActionButton id="assign" label="Assign Selected" />}
+        <ActionButton id="assign" label="Assign Selected" />
         <ActionButton id="status" label="Update Status" />
         <ActionButton id="source" label="Update Source" />
         <ActionButton id="delete" label="Delete Selected" />
@@ -164,7 +153,7 @@ const BulkActionsModal = ({
       {!activeAction && <div className="text-sm text-gray-500">Choose an action above to continue.</div>}
 
       {/* Assign panel (with optional status) */}
-      {activeAction === "assign" && canAssign && (
+      {activeAction === "assign" && (
         <div className="space-y-4">
           <p className="text-sm text-gray-600">
             Assign <span className="font-semibold">{selectedCount}</span> lead

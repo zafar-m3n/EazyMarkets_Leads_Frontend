@@ -59,7 +59,7 @@ const ManageTeams = () => {
       } else {
         Notification.error(res?.data?.error || "Failed to fetch managers");
       }
-    } catch (err) {
+    } catch {
       Notification.error("Failed to fetch managers");
     }
   };
@@ -73,7 +73,7 @@ const ManageTeams = () => {
       } else {
         Notification.error(res?.data?.error || "Failed to fetch sales reps");
       }
-    } catch (err) {
+    } catch {
       Notification.error("Failed to fetch sales reps");
     }
   };
@@ -157,7 +157,7 @@ const ManageTeams = () => {
       });
 
       setIsModalOpen(true);
-    } catch (err) {
+    } catch {
       Notification.error("Failed to fetch team details");
     }
   };

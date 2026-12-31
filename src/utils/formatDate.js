@@ -61,3 +61,12 @@ function diffInCalendarMonths(from, to) {
 
   return Math.max(0, months);
 }
+
+export const formatDateTime = (value) => {
+  if (!value) return "N/A";
+  try {
+    return new Date(value).toLocaleString();
+  } catch {
+    return "N/A";
+  }
+};

@@ -7,25 +7,15 @@ import GrayButton from "@/components/ui/GrayButton";
 import Icon from "@/components/ui/Icon";
 import Badge from "@/components/ui/Badge";
 import LeadFormModal from "./LeadFormModal";
+import DetailRow from "./DetailRow";
+import { formatDateTime } from "@/utils/formatDate";
+import { initialsFromName } from "@/utils/initials";
 import Modal from "@/components/ui/Modal";
 import Tooltip from "@/components/ui/Tooltip";
 import TextInput from "@/components/form/TextInput";
 import token from "@/lib/utilities";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-
-const initialsFromName = (first, last) => {
-  try {
-    if (first && last) return (first[0] + last[0]).toUpperCase();
-    const name = first || last || "";
-    if (!name) return "U";
-    const parts = name.split(/[ ,\.]+/).filter(Boolean);
-    if (parts.length > 1) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    return name.substring(0, 2).toUpperCase();
-  } catch {
-    return "U";
-  }
-};
 
 const parseNoteDateTimeValue = (value) => {
   if (!value) return null;
@@ -60,28 +50,6 @@ const NoteDateTimeTrigger = React.forwardRef(({ onClick, active }, ref) => (
 ));
 
 NoteDateTimeTrigger.displayName = "NoteDateTimeTrigger";
-
-const formatDateTime = (value) => {
-  if (!value) return "N/A";
-  try {
-    return new Date(value).toLocaleString();
-  } catch {
-    return "N/A";
-  }
-};
-
-const DetailRow = ({ icon, label, value }) => (
-  <div className="flex items-start gap-3 py-3">
-    <div className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-      <Icon icon={icon} width={18} />
-    </div>
-
-    <div className="min-w-0">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">{label}</div>
-      <div className="mt-1 break-words text-sm font-medium text-gray-900">{value || "N/A"}</div>
-    </div>
-  </div>
-);
 
 const ConfirmDeleteNoteModal = ({ isOpen, note, onCancel, onConfirm }) => {
   if (!note) return null;

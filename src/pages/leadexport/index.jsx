@@ -8,16 +8,7 @@ import API from "@/services/index";
 import MultiSelect from "@/components/form/MultiSelect";
 import Modal from "@/components/ui/Modal";
 import AccentButton from "@/components/ui/AccentButton";
-
-/* Debounce hook */
-function useDebounce(value, delay = 450) {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-  return v;
-}
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 const Pill = ({ children, onRemove }) => (
   <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-gray-100 text-gray-800 text-xs">
@@ -37,6 +28,12 @@ const InfoRow = ({ label, value }) => (
   </div>
 );
 
+const buildFilters = (statusIds, sourceIds, assigneeIds) => ({
+  status_ids: statusIds.length ? statusIds.join(",") : undefined,
+  source_ids: sourceIds.length ? sourceIds.join(",") : undefined,
+  assignee_ids: assigneeIds.length ? assigneeIds.join(",") : undefined,
+});
+
 const LeadExport = () => {
   // lookups
   const [statuses, setStatuses] = useState([]);
@@ -50,9 +47,9 @@ const LeadExport = () => {
   const [assigneeIds, setAssigneeIds] = useState([]);
 
   // debounced filters
-  const dStatusIds = useDebounce(statusIds);
-  const dSourceIds = useDebounce(sourceIds);
-  const dAssigneeIds = useDebounce(assigneeIds);
+  const dStatusIds = useDebouncedValue(statusIds, 450);
+  const dSourceIds = useDebouncedValue(sourceIds, 450);
+  const dAssigneeIds = useDebouncedValue(assigneeIds, 450);
 
   // count / export
   const [countLoading, setCountLoading] = useState(false);
@@ -111,12 +108,6 @@ const LeadExport = () => {
     })();
   }, [fetchStatuses, fetchSources, fetchAssignees]);
 
-  const buildFilters = (ids1 = statusIds, ids2 = sourceIds, ids3 = assigneeIds) => ({
-    status_ids: ids1.length ? ids1.join(",") : undefined,
-    source_ids: ids2.length ? ids2.join(",") : undefined,
-    assignee_ids: ids3.length ? ids3.join(",") : undefined,
-  });
-
   // Auto-count on filter changes (debounced)
   useEffect(() => {
     if (!didLoadLookups.current) return;
@@ -149,7 +140,7 @@ const LeadExport = () => {
     setCountError(null);
     setExportCount(null);
     try {
-      const res = await API.private.getLeadsExportCount(buildFilters());
+      const res = await API.private.getLeadsExportCount(buildFilters(statusIds, sourceIds, assigneeIds));
       if (res.data?.code === "OK") setExportCount(res.data.data.count ?? 0);
       else setCountError(res.data?.error || "Failed to get count");
     } catch (err) {
@@ -163,13 +154,13 @@ const LeadExport = () => {
     setConfirmOpen(false);
     setDownloading(true);
     try {
-      const res = await API.private.downloadLeadsExport(buildFilters());
+      const res = await API.private.downloadLeadsExport(buildFilters(statusIds, sourceIds, assigneeIds));
       const blob = new Blob([res.data], { type: res.headers["content-type"] || "text/csv;charset=utf-8" });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       const disp = res.headers["content-disposition"] || "";
-      const match = /filename\*?=(?:UTF-8''|")?([^\";]+)/i.exec(disp);
+      const match = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(disp);
       a.download = match?.[1] ? decodeURIComponent(match[1].replace(/"/g, "")) : "leads_export.csv";
       document.body.appendChild(a);
       a.click();

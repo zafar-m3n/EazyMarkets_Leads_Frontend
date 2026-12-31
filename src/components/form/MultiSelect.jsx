@@ -6,7 +6,7 @@ const MultiSelect = ({ value = [], onChange, options = [], placeholder = "Select
     control: (base, state) => ({
       ...base,
       backgroundColor: "#fff",
-      borderColor: error ? "#f87171" : state.isFocused ? "#7ed957" : "#d1d5db",
+      borderColor: error ? "#f87171" : state.isFocused ? "var(--color-accent)" : "#d1d5db",
       boxShadow: "none",
       color: "#111827",
     }),
@@ -43,7 +43,7 @@ const MultiSelect = ({ value = [], onChange, options = [], placeholder = "Select
     }),
     option: (base, { isFocused, isSelected }) => ({
       ...base,
-      backgroundColor: isSelected ? "#7ed957" : isFocused ? "#d9e9cf" : "#fff",
+      backgroundColor: isSelected ? "var(--color-accent)" : isFocused ? "#d9e9cf" : "#fff",
       color: isSelected ? "#fff" : "#111827",
       cursor: "pointer",
     }),

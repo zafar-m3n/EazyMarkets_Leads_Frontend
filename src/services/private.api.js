@@ -345,12 +345,6 @@ export const listAdminLeadSources = async (params = {}) => {
   });
 };
 
-export const getAdminLeadSourceById = async (id) => {
-  return await instance.apiClient.get(`/api/v1/lead/lead/sources/${id}`, {
-    headers: instance.defaultHeaders(),
-  });
-};
-
 export const createAdminLeadSource = async ({ label }) => {
   return await instance.apiClient.post("/api/v1/lead/lead/sources", { label }, { headers: instance.defaultHeaders() });
 };
@@ -376,12 +370,6 @@ export const listAdminLeadStatuses = async (params = {}) => {
   return await instance.apiClient.get("/api/v1/lead/lead/statuses", {
     headers: instance.defaultHeaders(),
     params,
-  });
-};
-
-export const getAdminLeadStatusById = async (id) => {
-  return await instance.apiClient.get(`/api/v1/lead/lead/statuses/${id}`, {
-    headers: instance.defaultHeaders(),
   });
 };
 
@@ -512,12 +500,10 @@ const privateAPI = {
 
   // Admin: Lead Sources & Statuses
   listAdminLeadSources,
-  getAdminLeadSourceById,
   createAdminLeadSource,
   updateAdminLeadSource,
   deleteAdminLeadSource,
   listAdminLeadStatuses,
-  getAdminLeadStatusById,
   createAdminLeadStatus,
   updateAdminLeadStatus,
   deleteAdminLeadStatus,

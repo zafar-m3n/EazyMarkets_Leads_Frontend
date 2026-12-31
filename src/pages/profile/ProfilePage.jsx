@@ -7,6 +7,7 @@ import GrayButton from "@/components/ui/GrayButton";
 import TextInput from "@/components/form/TextInput";
 import Icon from "@/components/ui/Icon";
 import Badge from "@/components/ui/Badge";
+import token from "@/lib/utilities";
 
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -41,10 +42,10 @@ const FieldRow = ({ label, value, icon }) => (
   </div>
 );
 
-const ManagerProfile = () => {
+const ProfilePage = () => {
+  const role = token.getUserData()?.role?.value;
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [profile, setProfile] = useState(null);
-  const [notif, setNotif] = useState({ type: null, message: null });
   const [saving, setSaving] = useState(false);
 
   const {
@@ -71,10 +72,7 @@ const ManagerProfile = () => {
         setProfile(res?.data?.data || null);
       } catch (err) {
         console.error("Profile fetch error:", err);
-        setNotif({
-          type: "error",
-          message: err?.response?.data?.error || "Unable to load profile. Please try again.",
-        });
+        Notification.error(err?.response?.data?.error || "Unable to load profile. Please try again.");
       } finally {
         if (mounted) setLoadingProfile(false);
       }
@@ -92,15 +90,13 @@ const ManagerProfile = () => {
         current_password: values.current_password,
         new_password: values.new_password,
       });
-      setNotif({ type: "success", message: "Password updated successfully." });
+      Notification.success("Password updated successfully.");
       reset();
     } catch (err) {
       console.error("Update password error:", err);
-      setNotif({
-        type: "error",
-        message:
-          err?.response?.data?.error || "Failed to update password. Please check your current password and try again.",
-      });
+      Notification.error(
+        err?.response?.data?.error || "Failed to update password. Please check your current password and try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -112,17 +108,10 @@ const ManagerProfile = () => {
     <DefaultLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-gray-800">Manager Profile</h1>
+          <h1 className="text-2xl font-bold text-gray-800">
+            {role === "manager" ? "Manager Profile" : "Sales Rep Profile"}
+          </h1>
         </div>
-
-        {notif.message && (
-          <Notification
-            type={notif.type === "error" ? "danger" : "success"}
-            onClose={() => setNotif({ type: null, message: null })}
-          >
-            {notif.message}
-          </Notification>
-        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1">
@@ -161,7 +150,7 @@ const ManagerProfile = () => {
                     <FieldRow label="Email" value={profile?.email} icon="mdi:email-outline" />
                     <FieldRow
                       label="Phone"
-                      value={profile?.phone && profile?.phone.length > 4 ? profile?.phone : "N/A"}
+                      value={profile?.phone && String(profile?.phone).length > 4 ? profile?.phone : "N/A"}
                       icon="mdi:phone-outline"
                     />
                     <FieldRow label="User ID" value={profile?.id} icon="mdi:identifier" />
@@ -233,4 +222,4 @@ const ManagerProfile = () => {
   );
 };
 
-export default ManagerProfile;
+export default ProfilePage;

@@ -236,7 +236,7 @@
 .note-datetime-popper .react-datepicker__day--selected:hover,
 .note-datetime-popper .react-datepicker__time-list-item--selected,
 .note-datetime-popper .react-datepicker__time-list-item--selected:hover {
-  background: #7ed957 !important;
+  background: var(--color-accent) !important;
   color: #ffffff !important;
   font-weight: 700;
   box-shadow: 0 8px 18px rgba(126, 217, 87, 0.28);

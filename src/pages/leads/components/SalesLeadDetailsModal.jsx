@@ -9,43 +9,9 @@ import Badge from "@/components/ui/Badge";
 import Modal from "@/components/ui/Modal";
 import Tooltip from "@/components/ui/Tooltip";
 import SalesLeadsModal from "./SalesLeadsModal";
-
-const initialsFromName = (first, last) => {
-  try {
-    if (!first && !last) return "U";
-    if (first && last) return (first[0] + last[0]).toUpperCase();
-
-    const name = first || last || "";
-    const parts = name.split(/[\s.,]+/).filter(Boolean);
-    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    if (name.length >= 2) return name.substring(0, 2).toUpperCase();
-    return name[0]?.toUpperCase() || "U";
-  } catch {
-    return "U";
-  }
-};
-
-const formatDateTime = (value) => {
-  if (!value) return "N/A";
-  try {
-    return new Date(value).toLocaleString();
-  } catch {
-    return "N/A";
-  }
-};
-
-const DetailRow = ({ icon, label, value }) => (
-  <div className="flex items-start gap-3 py-3">
-    <div className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-      <Icon icon={icon} width={18} />
-    </div>
-
-    <div className="min-w-0">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">{label}</div>
-      <div className="mt-1 break-words text-sm font-medium text-gray-900">{value || "N/A"}</div>
-    </div>
-  </div>
-);
+import DetailRow from "./DetailRow";
+import { formatDateTime } from "@/utils/formatDate";
+import { initialsFromName } from "@/utils/initials";
 
 const SalesLeadDetailsModal = ({ isOpen, onClose, leadId, statuses = [], orderedLeadIds = [], onLeadUpdated }) => {
   const [lead, setLead] = useState(null);

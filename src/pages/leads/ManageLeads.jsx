@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import DefaultLayout from "@/layouts/DefaultLayout";
 import API from "@/services/index";
 import Notification from "@/components/ui/Notification";
@@ -13,18 +14,8 @@ import ConfirmDeleteModal from "./components/ConfirmDeleteModal";
 import ConfirmAssignModal from "./components/ConfirmAssignModal";
 import LeadDetailsModal from "./components/LeadDetailsModal";
 import token from "@/lib/utilities";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import BulkActionsModal from "./components/BulkActionsModal";
-
-const useDebouncedValue = (value, delay = 300) => {
-  const [debounced, setDebounced] = useState(value);
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-
-  return debounced;
-};
 
 const DEFAULT_FILTERS = {
   search: "",
@@ -59,11 +50,14 @@ const getInitialFilters = () => {
 const arraysEqualLoose = (a = [], b = []) =>
   Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => String(v) === String(b[i]));
 
-const ManagerLeads = () => {
+const ManageLeads = () => {
+  const navigate = useNavigate();
+  const isAdmin = token.getUserData()?.role?.value === "admin";
+
   const [leads, setLeads] = useState([]);
   const [statuses, setStatuses] = useState([]);
   const [sources, setSources] = useState([]);
-  const [managers, setManagers] = useState([]);
+  const [assignableUsers, setAssignableUsers] = useState([]);
   const [assigneeOptions, setAssigneeOptions] = useState([]);
 
   const [bulkTargets, setBulkTargets] = useState([]);
@@ -95,11 +89,8 @@ const ManagerLeads = () => {
   const debouncedSearch = useDebouncedValue(search, 300);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingLead, setEditingLead] = useState(null);
-
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [leadToDelete, setLeadToDelete] = useState(null);
-
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [leadToAssign, setLeadToAssign] = useState(null);
   const [selectedAssignee, setSelectedAssignee] = useState(null);
@@ -171,34 +162,38 @@ const ManagerLeads = () => {
     }
   }, []);
 
-  const fetchAssignableUsers = useCallback(async () => {
-    try {
-      const res = await API.private.getAssignableUsersForManager();
-      if (res.data?.code === "OK") {
-        setManagers(res.data.data || []);
-      }
-    } catch {
-      Notification.error("Failed to fetch assignable users");
-    }
-  }, []);
-
   const fetchAssignees = useCallback(async () => {
     try {
       const res = await API.private.getAssignees();
       if (res.data?.code === "OK") {
-        const options = (res.data.data || []).map((u) => ({
+        const all = res.data.data || [];
+        const options = all.map((u) => ({
           value: u.id,
           label: u.full_name ? `${u.full_name} (${u.email})` : u.email,
         }));
         setAssigneeOptions(options);
-        // A saved filter may name someone who has since left the team.
+        if (isAdmin) setAssignableUsers(all);
+        // A saved filter may name someone who is no longer in the list.
         const isListed = (id) => options.some((option) => option.value === Number(id));
         setAssigneeIds((ids) => (ids.every(isListed) ? ids : ids.filter(isListed)));
       }
     } catch {
       Notification.error("Failed to fetch assignees");
     }
-  }, []);
+  }, [isAdmin]);
+
+  const fetchAssignableUsers = useCallback(async () => {
+    if (isAdmin) return;
+
+    try {
+      const res = await API.private.getAssignableUsersForManager();
+      if (res.data?.code === "OK") {
+        setAssignableUsers(res.data.data || []);
+      }
+    } catch {
+      Notification.error("Failed to fetch assignable users");
+    }
+  }, [isAdmin]);
 
   const fetchBulkTargets = useCallback(async () => {
     try {
@@ -206,16 +201,18 @@ const ManagerLeads = () => {
       if (res?.data?.code === "OK") {
         setBulkTargets(res.data.data?.targets || []);
       }
-    } catch {}
+    } catch {
+      Notification.error("Failed to fetch bulk assignees");
+    }
   }, []);
 
   useEffect(() => {
     fetchStatuses();
     fetchSources();
-    fetchAssignableUsers();
     fetchAssignees();
+    fetchAssignableUsers();
     fetchBulkTargets();
-  }, [fetchStatuses, fetchSources, fetchAssignableUsers, fetchAssignees, fetchBulkTargets]);
+  }, [fetchStatuses, fetchSources, fetchAssignees, fetchAssignableUsers, fetchBulkTargets]);
 
   useEffect(() => {
     fetchLeads();
@@ -252,17 +249,10 @@ const ManagerLeads = () => {
   const handleSubmit = async (data) => {
     setLoading(true);
     try {
-      if (editingLead) {
-        await API.private.updateLead(editingLead.id, data);
-        Notification.success("Lead updated successfully");
-      } else {
-        await API.private.createLead(data);
-        Notification.success("Lead created successfully");
-      }
-
+      await API.private.createLead(data);
+      Notification.success("Lead created successfully");
       await fetchLeads();
       setIsModalOpen(false);
-      setEditingLead(null);
     } catch (err) {
       Notification.error(err.response?.data?.error || "Failed to save lead");
     } finally {
@@ -310,7 +300,9 @@ const ManagerLeads = () => {
     if (!leadToAssign || !selectedAssignee) return;
 
     try {
-      await API.private.assignLead(leadToAssign.id, { assignee_id: selectedAssignee.id });
+      await API.private.assignLead(leadToAssign.id, {
+        assignee_id: selectedAssignee.id,
+      });
       Notification.success("Lead assigned successfully");
       await fetchLeads();
     } catch (err) {
@@ -442,12 +434,6 @@ const ManagerLeads = () => {
     [],
   );
 
-  const handleLimitChange = (newValue) => {
-    const next = Number(newValue) || DEFAULT_FILTERS.limit;
-    setLimit(next);
-    setPage(1);
-  };
-
   const handleToolbarChange = (partial) => {
     let changed = false;
 
@@ -528,6 +514,12 @@ const ManagerLeads = () => {
     });
   };
 
+  const handleLimitChange = (newValue) => {
+    const next = Number(newValue) || DEFAULT_FILTERS.limit;
+    setLimit(next);
+    setPage(1);
+  };
+
   const idsOnCurrentPage = useMemo(() => leads.map((l) => l.id), [leads]);
 
   const handleInlineStatusUpdate = async (lead, statusOption) => {
@@ -570,7 +562,7 @@ const ManagerLeads = () => {
     <DefaultLayout>
       <div className="space-y-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <Heading>Manager Leads</Heading>
+          <Heading>{isAdmin ? "Admin Leads" : "Manager Leads"}</Heading>
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -582,14 +574,17 @@ const ManagerLeads = () => {
             </button>
 
             <div className="w-fit">
-              <AccentButton
-                text="Add Lead"
-                onClick={() => {
-                  setEditingLead(null);
-                  setIsModalOpen(true);
-                }}
-              />
+              <AccentButton text="Add Lead" onClick={() => setIsModalOpen(true)} />
             </div>
+
+            {isAdmin && (
+              <button
+                onClick={() => navigate("/admin/leads/import")}
+                className="px-4 py-2 rounded bg-black text-white font-medium hover:bg-gray-900 transition"
+              >
+                Import Leads
+              </button>
+            )}
           </div>
         </div>
 
@@ -632,9 +627,9 @@ const ManagerLeads = () => {
                 leads={leads}
                 onEdit={handleOpenDetails}
                 onDelete={confirmDelete}
-                managers={managers}
+                managers={assignableUsers}
                 onAssignOptionClick={handleAssignOptionClick}
-                mode="manager"
+                mode={isAdmin ? "admin" : "manager"}
                 showSelection={true}
                 selectedIds={selectedIds}
                 onToggleSelect={toggleSelect}
@@ -647,10 +642,10 @@ const ManagerLeads = () => {
               />
 
               <Pagination
+                className="mt-2"
                 currentPage={page}
                 totalPages={totalPages}
                 onPageChange={(p) => setPage(p)}
-                className="mt-2"
               />
             </>
           )}
@@ -658,12 +653,9 @@ const ManagerLeads = () => {
 
         <LeadFormModal
           isOpen={isModalOpen}
-          onClose={() => {
-            setIsModalOpen(false);
-            setEditingLead(null);
-          }}
+          onClose={() => setIsModalOpen(false)}
           onSubmit={handleSubmit}
-          editingLead={editingLead}
+          editingLead={null}
           statuses={statuses}
           sources={sources}
           loading={loading}
@@ -688,7 +680,6 @@ const ManagerLeads = () => {
           isOpen={bulkActionsOpen}
           onClose={() => setBulkActionsOpen(false)}
           selectedCount={selectedIds.length}
-          selectedIds={selectedIds}
           targetOptions={bulkTargetOptions}
           statusOptions={statuses}
           sourceOptions={sources}
@@ -696,7 +687,6 @@ const ManagerLeads = () => {
           onBulkStatus={handleBulkStatus}
           onBulkSource={handleBulkSource}
           onBulkDelete={handleBulkDelete}
-          canAssign={true}
         />
 
         <LeadDetailsModal
@@ -716,4 +706,4 @@ const ManagerLeads = () => {
   );
 };
 
-export default ManagerLeads;
+export default ManageLeads;

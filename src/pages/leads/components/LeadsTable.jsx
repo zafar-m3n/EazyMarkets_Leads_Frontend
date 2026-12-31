@@ -10,12 +10,6 @@ const MENU_WIDTH = 260;
 const BASE_MAX_HEIGHT = 288;
 const MARGIN = 8;
 
-const ROLE = {
-  ADMIN: 1,
-  MANAGER: 2,
-  SALES_REP: 3,
-};
-
 const LeadsTable = ({
   leads,
   onEdit,
@@ -23,7 +17,6 @@ const LeadsTable = ({
   managers = [],
   onAssignOptionClick,
   mode = "manager",
-  selfId = null,
 
   // Inline status edit
   statuses = [],
@@ -254,23 +247,6 @@ const LeadsTable = ({
   // =========================
   const dropdownTargets = useMemo(() => managers || [], [managers]);
 
-  // =========================
-  // Permission to open dropdowns
-  // =========================
-  const canReassign = (lead) => {
-    if (mode === "admin" || mode === "manager") return true;
-
-    const current = lead?.assignee;
-    if (!current) return false;
-
-    if (mode === "sales") {
-      if (!selfId) return false;
-      return Number(current.role_id) === ROLE.SALES_REP && Number(current.id) === Number(selfId);
-    }
-
-    return false;
-  };
-
   const canEditStatus = () => true;
 
   const filteredAssigneeTargets = useMemo(() => {
@@ -390,7 +366,6 @@ const LeadsTable = ({
                   ? "Not contacted yet"
                   : formatDate(row.updated_at);
 
-              const reassignable = canReassign(row);
               const isChecked = selectedIds.includes(row.id);
               const canEditThisStatus = canEditStatus(row) && Array.isArray(statuses) && statuses.length > 0;
 
@@ -490,29 +465,23 @@ const LeadsTable = ({
 
                   {showAssigneeCol && (
                     <td className={`px-3 py-2 align-top ${W_ASSIGNEE}`}>
-                      {reassignable ? (
-                        <Tooltip content="Change assignee" placement="top" theme="light">
-                          <button
-                            data-assignee-trigger={row.id}
-                            onClick={(e) => toggleAssigneeDropdown(row, e)}
-                            className="flex items-center gap-1 text-gray-800 assignee-trigger hover:text-black overflow-hidden"
-                            aria-label="Change assignee"
-                          >
-                            <span className="truncate">{assigneeName}</span>
-                            <IconComponent
-                              icon="mdi:chevron-down"
-                              width={18}
-                              className={`shrink-0 transition-transform duration-200 ${
-                                dropdownOpen === row.id ? "rotate-180" : ""
-                              }`}
-                            />
-                          </button>
-                        </Tooltip>
-                      ) : (
-                        <div className="flex items-center gap-1 text-gray-500 overflow-hidden">
+                      <Tooltip content="Change assignee" placement="top" theme="light">
+                        <button
+                          data-assignee-trigger={row.id}
+                          onClick={(e) => toggleAssigneeDropdown(row, e)}
+                          className="flex items-center gap-1 text-gray-800 assignee-trigger hover:text-black overflow-hidden"
+                          aria-label="Change assignee"
+                        >
                           <span className="truncate">{assigneeName}</span>
-                        </div>
-                      )}
+                          <IconComponent
+                            icon="mdi:chevron-down"
+                            width={18}
+                            className={`shrink-0 transition-transform duration-200 ${
+                              dropdownOpen === row.id ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+                      </Tooltip>
                     </td>
                   )}
 

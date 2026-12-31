@@ -1,5 +1,4 @@
 import axios from "axios";
-import { v4 as uuidv4 } from "uuid";
 import token from "@/lib/utilities";
 
 const getAuthToken = () => localStorage.getItem("leadhive.token");
@@ -7,7 +6,6 @@ const getAuthToken = () => localStorage.getItem("leadhive.token");
 const defaultHeaders = (contentType = "application/json") => {
   const authToken = getAuthToken();
   return {
-    "X-Request-Id": uuidv4(),
     "Content-Type": contentType,
     Accept: "application/json",
     ...(authToken && { Authorization: `Bearer ${authToken}` }),
@@ -16,7 +14,6 @@ const defaultHeaders = (contentType = "application/json") => {
 
 const publicHeaders = () => {
   return {
-    "X-Request-Id": uuidv4(),
     "Content-Type": "application/json",
     Accept: "application/json",
   };

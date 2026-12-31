@@ -11,7 +11,7 @@ const PhoneInput = ({ value, onChange, error = "", className = "", label, ...res
     <div className="w-full">
       {label && <label className="block mb-1 text-sm font-medium text-gray-800">{label}</label>}
       <IntlPhoneInput
-        defaultCountry="GB"
+        defaultCountry="us"
         disableDialCodePrefill
         countries={COUNTRIES}
         defaultMask={LONG_PHONE_MASK}
