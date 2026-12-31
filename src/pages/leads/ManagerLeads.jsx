@@ -139,6 +139,7 @@ const ManagerLeads = () => {
       if (res.data?.code === "OK") {
         setLeads(res.data.data.leads || []);
         setTotalPages(res.data.data.pagination.totalPages);
+        setPage((p) => Math.min(p, res.data.data.pagination.totalPages || 1));
         setSelectedIds([]);
       }
     } catch (err) {
@@ -202,7 +203,7 @@ const ManagerLeads = () => {
   const fetchBulkTargets = useCallback(async () => {
     try {
       const res = await API.private.getBulkAssignableTargets();
-      if (res?.data?.code === "OK" || res?.data?.success === true) {
+      if (res?.data?.code === "OK") {
         setBulkTargets(res.data.data?.targets || []);
       }
     } catch {}

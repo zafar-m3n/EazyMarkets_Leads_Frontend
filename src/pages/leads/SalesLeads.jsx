@@ -154,6 +154,7 @@ const SalesLeads = () => {
       if (res.data?.code === "OK") {
         setLeads(res.data.data.leads || []);
         setTotalPages(res.data.data.pagination.totalPages);
+        setPage((p) => Math.min(p, res.data.data.pagination.totalPages || 1));
       }
     } catch (err) {
       Notification.error(err.response?.data?.error || "Failed to fetch leads");

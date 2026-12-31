@@ -41,6 +41,7 @@ const ManageTeams = () => {
       if (res?.data?.code === "OK") {
         setTeams(res.data.data.teams || []);
         setTotalPages(res.data.data.pages);
+        setPage((p) => Math.min(p, res.data.data.pages || 1));
       } else {
         Notification.error(res?.data?.error || "Failed to fetch teams");
       }

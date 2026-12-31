@@ -38,6 +38,7 @@ const ManageUsers = () => {
       if (res.data.code === "OK") {
         setUsers(res.data.data.users || []);
         setTotalPages(res.data.data.pagination?.totalPages || 1);
+        setPage((p) => Math.min(p, res.data.data.pagination?.totalPages || 1));
       } else {
         Notification.error(res.data.error || "Failed to fetch users");
       }

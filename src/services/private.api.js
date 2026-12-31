@@ -1,6 +1,9 @@
 import instance from "@/lib/axios";
 import token from "@/lib/utilities";
 
+// Large imports and exports take longer than the usual 30 seconds.
+const LONG_REQUEST_TIMEOUT = 5 * 60 * 1000;
+
 /* ========================== */
 /* Auth Functions             */
 /* ========================== */
@@ -230,6 +233,7 @@ const importLeads = async (data) => {
   // { leads: [ { first_name, last_name, company, email, phone, country, status, source, value_decimal, notes } ] }
   return await instance.apiClient.post("/api/v1/leads/upload/import", data, {
     headers: instance.defaultHeaders(),
+    timeout: LONG_REQUEST_TIMEOUT,
   });
 };
 
@@ -334,7 +338,7 @@ const bulkUpdateLeadSource = async ({ lead_ids = [], source_id }) => {
 // ----- Lead Sources (Admin) -----
 
 export const listAdminLeadSources = async (params = {}) => {
-  // params: { q?, page?, pageSize?, sortBy?, sortDir? }
+  // params: { q?, page?, limit?, sortBy?, sortDir? }
   return await instance.apiClient.get("/api/v1/lead/lead/sources", {
     headers: instance.defaultHeaders(),
     params,
@@ -368,7 +372,7 @@ export const deleteAdminLeadSource = async (id) => {
 // ----- Lead Statuses (Admin) -----
 
 export const listAdminLeadStatuses = async (params = {}) => {
-  // params: { q?, page?, pageSize?, sortBy?, sortDir? }
+  // params: { q?, page?, limit?, sortBy?, sortDir? }
   return await instance.apiClient.get("/api/v1/lead/lead/statuses", {
     headers: instance.defaultHeaders(),
     params,
@@ -415,7 +419,7 @@ const downloadLeadsExport = async (filters = {}) => {
   return await instance.apiClient.post(
     "/api/v1/leads/export/download",
     { filters },
-    { headers: instance.defaultHeaders(), responseType: "blob" },
+    { headers: instance.defaultHeaders(), responseType: "blob", timeout: LONG_REQUEST_TIMEOUT },
   );
 };
 

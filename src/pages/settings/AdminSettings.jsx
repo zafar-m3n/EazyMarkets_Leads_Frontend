@@ -15,15 +15,7 @@ import GrayButton from "@/components/ui/GrayButton";
 // -------------------------------------
 // Small helpers
 // -------------------------------------
-const isOK = (res) => res?.data?.code === "OK" || res?.data?.success === true;
-const pickListPayload = (res) => {
-  // Support both shapes:
-  // { code:'OK', data:{ items, pages } }  OR  { success:true, data:[...], paging:{ totalPages } }
-  if (res?.data?.data?.teams) return { items: res.data.data.teams, totalPages: res.data.data.pages || 1 };
-  if (Array.isArray(res?.data?.data)) return { items: res.data.data, totalPages: res?.data?.paging?.totalPages || 1 };
-  if (res?.data?.data?.items) return { items: res.data.data.items, totalPages: res?.data?.data?.totalPages || 1 };
-  return { items: [], totalPages: 1 };
-};
+const isOK = (res) => res?.data?.code === "OK";
 
 // -------------------------------------
 // Reusable Add/Edit Modal for label
@@ -98,14 +90,15 @@ const AdminSettings = () => {
   // -------------------------------------
   const fetchSources = async (page = sourcesPage) => {
     try {
-      const res = await API.private.listAdminLeadSources({ page, pageSize: 10 });
+      const res = await API.private.listAdminLeadSources({ page, limit: 10 });
       if (!isOK(res)) {
         Notification.error(res?.data?.error || "Failed to fetch lead sources");
         return;
       }
-      const { items, totalPages } = pickListPayload(res);
-      setSources(items || []);
-      setSourcesTotalPages(totalPages || 1);
+      const { items, pages } = res.data.data;
+      setSources(items);
+      setSourcesTotalPages(pages || 1);
+      setSourcesPage((p) => Math.min(p, pages || 1));
     } catch (err) {
       Notification.error(err.response?.data?.error || "Failed to fetch lead sources");
     }
@@ -113,14 +106,15 @@ const AdminSettings = () => {
 
   const fetchStatuses = async (page = statusesPage) => {
     try {
-      const res = await API.private.listAdminLeadStatuses({ page, pageSize: 10 });
+      const res = await API.private.listAdminLeadStatuses({ page, limit: 10 });
       if (!isOK(res)) {
         Notification.error(res?.data?.error || "Failed to fetch lead statuses");
         return;
       }
-      const { items, totalPages } = pickListPayload(res);
-      setStatuses(items || []);
-      setStatusesTotalPages(totalPages || 1);
+      const { items, pages } = res.data.data;
+      setStatuses(items);
+      setStatusesTotalPages(pages || 1);
+      setStatusesPage((p) => Math.min(p, pages || 1));
     } catch (err) {
       Notification.error(err.response?.data?.error || "Failed to fetch lead statuses");
     }

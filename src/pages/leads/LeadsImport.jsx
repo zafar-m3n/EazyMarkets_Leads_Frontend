@@ -8,11 +8,16 @@ import AccentButton from "@/components/ui/AccentButton";
 import GrayButton from "@/components/ui/GrayButton";
 import Icon from "@/components/ui/Icon";
 import Heading from "@/components/ui/Heading";
+import Modal from "@/components/ui/Modal";
+import Spinner from "@/components/ui/Spinner";
 import Select from "@/components/form/Select";
 import TextInput from "@/components/form/TextInput";
 import Papa from "papaparse";
 
 const OTHER_SOURCE_VALUE = "__other__";
+
+// Same limit as the server, which gets the rows as JSON (larger than the CSV)
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 const NOTE_LABELS = {
   empty_row: "Row is completely empty",
@@ -57,7 +62,7 @@ const LeadsImport = () => {
       setSchemaLoading(true);
       try {
         const res = await API.private.getLeadTemplateSchema();
-        setSchema(res.data);
+        setSchema(res.data.data);
       } catch {
         Notification.error("Failed to load template");
       } finally {
@@ -124,6 +129,14 @@ const LeadsImport = () => {
       clearTimeout(timeout);
     };
   }, [result?.success, navigate]);
+
+  useEffect(() => {
+    if (!importing) return;
+
+    const warnBeforeLeaving = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [importing]);
 
   const onDragOver = (e) => {
     e.preventDefault();
@@ -213,40 +226,34 @@ const LeadsImport = () => {
       return;
     }
 
+    const payload = {
+      leads: rows,
+      fallback_source: resolvedFallbackSource || undefined,
+    };
+
+    if (new Blob([JSON.stringify(payload)]).size > MAX_UPLOAD_BYTES) {
+      Notification.error("This file is too large to import in one go. Split it into smaller files and import them one by one.");
+      return;
+    }
+
     setImporting(true);
     setResult(null);
     setPartialFailure(false);
 
     try {
-      const payload = {
-        leads: rows,
-        fallback_source: resolvedFallbackSource || undefined,
-      };
-
       const res = await API.private.importLeads(payload);
 
-      if (res.data?.success) {
-        Notification.success(res.data.message || "Leads imported successfully");
-        setResult(res.data);
-      } else {
-        Notification.error(res.data?.error || "Import failed");
-        setResult(res.data);
-      }
+      Notification.success(res.data.data.message);
+      setResult({ success: true, ...res.data.data });
     } catch (err) {
       const status = err.response?.status;
-      const errorSummary = err.response?.data?.summary;
+      const error = err.response?.data?.error || "The server did not confirm the import.";
 
-      // A 500 with no summary means the import was processed in batches and
-      // failed partway through — earlier batches may have already committed,
-      // so we can't claim "nothing was imported" here.
-      setPartialFailure(status === 500 && !errorSummary);
+      // Without a clear answer the server may have saved some batches, or still be working.
+      setPartialFailure(!status || status >= 500);
 
-      Notification.error(err.response?.data?.error || "Import failed");
-      setResult({
-        success: false,
-        error: err.response?.data?.error || "Import failed",
-        details: err.response?.data?.details || null,
-      });
+      Notification.error(error);
+      setResult({ success: false, error, details: err.response?.data?.details });
     } finally {
       setImporting(false);
     }
@@ -382,17 +389,15 @@ const LeadsImport = () => {
                 </div>
 
                 <div className="flex-1">
-                  <p className="font-medium">Import failed</p>
+                  <p className="font-medium">{partialFailure ? "Import not confirmed" : "Import failed"}</p>
                   <p className="mt-1 text-sm">{result.error}</p>
 
                   {partialFailure && (
                     <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-800">
-                      <p className="text-sm font-medium">Some leads may have already been imported</p>
+                      <p className="text-sm font-medium">Some leads may have been imported</p>
                       <p className="mt-1 text-sm">
-                        Large files are imported in batches. This error occurred partway through, so some leads from
-                        earlier in the file could already be in your account. Please check the{" "}
-                        <span className="font-semibold">Leads</span> list before re-uploading, to avoid creating
-                        duplicates.
+                        Wait a few minutes, then upload the same file again. This is safe, because leads that are
+                        already saved are skipped.
                       </p>
                       <div className="mt-3 w-fit">
                         <AccentButton text="Check Leads list" onClick={() => navigate("/admin/leads")} />
@@ -613,6 +618,19 @@ const LeadsImport = () => {
             </div>
           </div>
         </div>
+
+        {/* Also covers the menu, so nobody leaves by accident */}
+        <Modal
+          isOpen={importing}
+          onClose={() => {}}
+          title="Importing leads"
+          size="sm"
+          closeButton={false}
+          closeOnOverlayClick={false}
+          disableEscapeClose
+        >
+          <Spinner message="Please keep this page open. Large files can take a few minutes." />
+        </Modal>
       </div>
     </DefaultLayout>
   );
