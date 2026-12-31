@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
 import API from "@/services/index";
+import ReminderFields from "@/components/reminders/ReminderFields";
 import TextArea from "@/components/form/TextArea";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
@@ -9,6 +9,8 @@ import ConfirmModal from "@/components/ui/ConfirmModal";
 import IconButton from "@/components/ui/IconButton";
 import Notification from "@/components/ui/Notification";
 import { formatDateTime } from "@/utils/formatDate";
+import { askForPopups } from "@/utils/popups";
+import { isDue, remindersChanged } from "@/utils/reminders";
 
 const NoteTimeButton = ({ value, onClick, ref }) => (
   <Button ref={ref} variant="ghost" size="sm" icon="lucide:calendar-clock" onClick={onClick}>
@@ -68,10 +70,13 @@ const Note = ({ note, canManage, onSave, onDelete }) => {
 const LeadNotes = ({ lead, canManage, onChanged }) => {
   const [text, setText] = useState("");
   const [noteTime, setNoteTime] = useState(null); // null for now
+  const [reminder, setReminder] = useState(null); // null while not setting one
+  const [completes, setCompletes] = useState(true);
   const [adding, setAdding] = useState(false);
   const [noteToDelete, setNoteToDelete] = useState(null);
 
   const notes = lead.notes || [];
+  const due = isDue(lead);
 
   const request = async (send, success, failure) => {
     try {
@@ -85,8 +90,14 @@ const LeadNotes = ({ lead, canManage, onChanged }) => {
     }
   };
 
+  const canAdd = !!text.trim() && (!reminder || !!reminder.at);
+
   const handleAdd = async () => {
-    if (!text.trim() || adding) return;
+    if (!canAdd || adding) return;
+
+    // A new reminder takes the place of a due one, so that one is done as well.
+    const completesReminder = due && (completes || reminder);
+    if (reminder) askForPopups();
 
     setAdding(true);
     const added = await request(
@@ -94,13 +105,17 @@ const LeadNotes = ({ lead, canManage, onChanged }) => {
         API.private.updateLead(lead.id, {
           notes: text.trim(),
           note_datetime: noteTime?.toISOString(),
+          completes_reminder: completesReminder ? lead.remind_at : undefined,
+          reminder: reminder ? { at: reminder.at.toISOString(), note: reminder.note } : undefined,
         }),
-      "Note added",
+      reminder ? "Note added, reminder set" : completesReminder ? "Note added, reminder done" : "Note added",
       "Failed to add note",
     );
     if (added) {
       setText("");
       setNoteTime(null);
+      setReminder(null);
+      if (completesReminder || reminder) remindersChanged();
     }
     setAdding(false);
   };
@@ -130,8 +145,19 @@ const LeadNotes = ({ lead, canManage, onChanged }) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) handleAdd();
         }}
       />
-      <div className="mt-2 mb-6 flex items-center justify-between gap-2">
-        {canManage ? (
+      {due && !reminder && (
+        <label className="mt-2 flex cursor-pointer items-center gap-2.5 text-muted">
+          <input type="checkbox" checked={completes} onChange={(e) => setCompletes(e.target.checked)} />
+          This note also finishes the due reminder
+        </label>
+      )}
+      {reminder && (
+        <div className="mt-2 rounded-xl border border-line p-3">
+          <ReminderFields value={reminder} onChange={setReminder} />
+        </div>
+      )}
+      <div className="mt-2 mb-6 flex items-center gap-1">
+        {canManage && (
           <DatePicker
             selected={noteTime}
             onChange={setNoteTime}
@@ -143,10 +169,18 @@ const LeadNotes = ({ lead, canManage, onChanged }) => {
             popperPlacement="top-start"
             popperProps={{ strategy: "fixed" }}
           />
-        ) : (
-          <span />
         )}
-        <Button size="sm" onClick={handleAdd} loading={adding} disabled={!text.trim()}>
+        {lead.assignee && (!lead.remind_at || due) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={reminder ? "lucide:x" : "lucide:alarm-clock-plus"}
+            onClick={() => setReminder(reminder ? null : { at: null, note: "" })}
+          >
+            {reminder ? "No reminder" : "Remind me"}
+          </Button>
+        )}
+        <Button size="sm" onClick={handleAdd} loading={adding} disabled={!canAdd} className="ml-auto">
           Add note
         </Button>
       </div>

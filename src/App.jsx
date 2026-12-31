@@ -36,6 +36,9 @@ const LeadsPage = lazy(() => import("@/pages/leads/LeadsPage"));
 const LeadsImport = lazy(() => import("@/pages/leads/LeadsImport"));
 const LeadExport = lazy(() => import("@/pages/leadexport"));
 
+// Reminders
+const RemindersPage = lazy(() => import("@/pages/reminders/RemindersPage"));
+
 // Reports
 const AdminReports = lazy(() => import("@/pages/reports/AdminReports"));
 
@@ -68,6 +71,11 @@ const protectedRoutes = [
   { path: "/admin/leads/export", element: LeadExport, roles: ["admin"] },
   { path: "/manager/leads", element: LeadsPage, roles: ["manager"] },
   { path: "/leads", element: LeadsPage, roles: ["sales_rep"] },
+
+  // Reminders
+  { path: "/admin/reminders", element: RemindersPage, roles: ["admin"] },
+  { path: "/manager/reminders", element: RemindersPage, roles: ["manager"] },
+  { path: "/reminders", element: RemindersPage, roles: ["sales_rep"] },
 
   // Reports
   { path: "/admin/reports", element: AdminReports, roles: ["admin"] },

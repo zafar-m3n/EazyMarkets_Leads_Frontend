@@ -1,6 +1,5 @@
 import React, { useId } from "react";
 import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
 import Field from "./Field";
 import { toISODate } from "@/utils/formatDate";
 

@@ -11,6 +11,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Pagination from "@/components/ui/Pagination";
 import token from "@/lib/utilities";
 import { leadName } from "@/utils/leadText";
+import { useRemindersChanged } from "@/utils/reminders";
 import BulkActionsModal from "./components/BulkActionsModal";
 import BulkBar from "./components/BulkBar";
 import LeadFormModal from "./components/LeadFormModal";
@@ -50,6 +51,8 @@ const LeadsPage = () => {
   const canManage = isAdmin || role === "manager";
 
   const { filters, changeFilters, leads, pagination, loading, fetchLeads, changeStatus } = useLeadsList();
+
+  useRemindersChanged(fetchLeads);
 
   // The open lead is part of the address, so Back closes it and a link can open it.
   const [searchParams, setSearchParams] = useSearchParams();

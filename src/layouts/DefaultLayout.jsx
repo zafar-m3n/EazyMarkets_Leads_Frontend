@@ -1,12 +1,17 @@
-import React, { Suspense, useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
 import Sheet from "@/components/ui/Sheet";
 import Spinner from "@/components/ui/Spinner";
+import { useDueReminders } from "@/hooks/useDueReminders";
 import ProfileMenu from "./components/ProfileMenu";
 import SidebarMenu from "./components/SidebarMenu";
+
+// Apart from the main download because of its calendar, and fetched before anything is due, because after
+// a release the old file is gone.
+const ReminderAlerts = lazy(() => import("@/components/reminders/ReminderAlerts"));
 
 const COLLAPSED_KEY = "leadhive.menuCollapsed";
 
@@ -14,6 +19,8 @@ const DefaultLayout = () => {
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "true");
+
+  const reminders = useDueReminders();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -35,7 +42,7 @@ const DefaultLayout = () => {
         <div className="flex h-16 items-center overflow-hidden px-[1.125rem]">
           <Logo markOnly={collapsed} />
         </div>
-        <SidebarMenu collapsed={collapsed} />
+        <SidebarMenu collapsed={collapsed} reminders={reminders} />
         <div className="px-3 pb-3">
           <Button
             variant="ghost"
@@ -79,7 +86,7 @@ const DefaultLayout = () => {
             onClick={() => setMenuOpen(false)}
           />
         </div>
-        <SidebarMenu />
+        <SidebarMenu reminders={reminders} />
         <ProfileMenu />
       </Sheet>
 
@@ -90,6 +97,14 @@ const DefaultLayout = () => {
           </Suspense>
         </ErrorBoundary>
       </main>
+
+      {reminders && (
+        <ErrorBoundary>
+          <Suspense fallback={null}>
+            <ReminderAlerts due={reminders.due} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
     </div>
   );
 };

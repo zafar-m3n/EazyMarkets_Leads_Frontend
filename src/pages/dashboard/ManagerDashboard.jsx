@@ -39,13 +39,19 @@ const ManagerDashboard = () => {
     <div className="space-y-6">
       <PageHeader title="Dashboard" description="Your team's leads. Click a number to see those leads." />
 
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <StatCard label="Team leads" value={data?.team_leads} onClick={() => showLeads(navigate)} />
         <StatCard
           label="With you"
           value={data?.self_leads}
           hint="Not given to a rep yet"
           onClick={() => showLeads(navigate, { assigneeIds: [me.id] })}
+        />
+        <StatCard
+          label="Overdue reminders"
+          value={data?.overdue_reminders}
+          hint="Yours and your team's"
+          onClick={() => navigate("/manager/reminders?view=team")}
         />
         <StatCard label="People in your team" value={data && Math.max(0, data.leads_by_member.length - 1)} />
       </div>

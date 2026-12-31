@@ -206,6 +206,26 @@ const assignLead = async (id, data) => {
   });
 };
 
+// The user's own due reminders, and how many more there are today
+const getMyReminders = async () => {
+  return await instance.apiClient.get("/api/v1/leads/reminders", {
+    headers: instance.defaultHeaders(),
+  });
+};
+
+const setReminder = async (leadId, data) => {
+  // { at, note }
+  return await instance.apiClient.put(`/api/v1/leads/${leadId}/reminder`, data, {
+    headers: instance.defaultHeaders(),
+  });
+};
+
+const removeReminder = async (leadId) => {
+  return await instance.apiClient.delete(`/api/v1/leads/${leadId}/reminder`, {
+    headers: instance.defaultHeaders(),
+  });
+};
+
 const updateLeadNote = async (leadId, noteId, data) => {
   return await instance.apiClient.put(`/api/v1/leads/${leadId}/notes/${noteId}`, data, {
     headers: instance.defaultHeaders(),
@@ -474,6 +494,9 @@ const privateAPI = {
   updateLead,
   deleteLead,
   assignLead,
+  getMyReminders,
+  setReminder,
+  removeReminder,
   updateLeadNote,
   deleteLeadNote,
 

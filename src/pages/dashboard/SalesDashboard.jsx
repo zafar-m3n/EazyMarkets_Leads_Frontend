@@ -1,8 +1,9 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import API from "@/services/index";
 import BarList, { BarsSkeleton } from "@/components/charts/BarList";
 import DailyColumns from "@/components/charts/DailyColumns";
+import ReminderGroup from "@/components/reminders/ReminderGroup";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
 import StatCard from "@/components/ui/StatCard";
@@ -29,7 +30,8 @@ const lastFourteenDays = (rows) => {
 
 const SalesDashboard = () => {
   const navigate = useNavigate();
-  const firstName = token.getUserData()?.full_name?.split(" ")[0];
+  const me = token.getUserData();
+  const firstName = me?.full_name?.split(" ")[0];
 
   const { data } = useLoad(
     () => API.private.getSalesRepDashboardSummary({ recentLimit: 6 }),
@@ -57,6 +59,19 @@ const SalesDashboard = () => {
         <StatCard label="Added this week" value={data?.totals.newThisWeek} hint="In the last 7 days" />
         <StatCard label="Average lead age" value={data?.totals.avgAgeDays} decimals={1} hint="Days since added" />
       </div>
+
+      <ReminderGroup
+        title="Reminders for today"
+        group="until_today"
+        assigneeId={me.id}
+        pageSize={4}
+        empty="Nothing planned for today. Open a lead and set a reminder, so no call is forgotten."
+        action={
+          <Link to="/reminders" className="text-[13px] font-medium text-accent-ink hover:underline">
+            See all
+          </Link>
+        }
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel

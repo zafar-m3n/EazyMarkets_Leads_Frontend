@@ -31,13 +31,19 @@ const AdminDashboard = () => {
     <div className="space-y-6">
       <PageHeader title="Dashboard" description="Every lead in LeadHive. Click a number to see those leads." />
 
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
         <StatCard label="All leads" value={data?.totalLeads} onClick={() => showLeads(navigate)} />
         <StatCard
           label="Unassigned"
           value={data?.unassignedLeads}
           hint="Nobody is working on these"
           onClick={() => showLeads(navigate, { assigneeIds: ["unassigned"] })}
+        />
+        <StatCard
+          label="Overdue reminders"
+          value={data?.overdueReminders}
+          hint="Across every team"
+          onClick={() => navigate("/admin/reminders?view=team")}
         />
         <StatCard label="Added this week" value={data?.newThisWeek} hint="In the last 7 days" />
         {customers ? (

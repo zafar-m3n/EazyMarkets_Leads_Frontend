@@ -6,6 +6,7 @@ import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { formatDate, formatDateTime } from "@/utils/formatDate";
 import { lastContact, leadName } from "@/utils/leadText";
 import { hasPhone } from "@/utils/phone";
+import { formatReminder, isDue } from "@/utils/reminders";
 import AssigneePicker from "./AssigneePicker";
 import StatusSelect from "./StatusSelect";
 
@@ -32,6 +33,19 @@ const SortHeader = ({ field, filters, onSort, className = "", children }) => {
     </th>
   );
 };
+
+const ReminderBell = ({ lead }) =>
+  lead.remind_at && (
+    <span
+      title={`Reminder: ${formatReminder(lead.remind_at)}${lead.reminder_note ? `, ${lead.reminder_note}` : ""}`}
+      className={`flex shrink-0 ${isDue(lead) ? "text-danger-ink" : "text-accent-ink"}`}
+    >
+      <Icon icon="lucide:alarm-clock" width={15} />
+      <span className="sr-only">
+        {isDue(lead) ? "Reminder due" : "Reminder"} {formatReminder(lead.remind_at)}
+      </span>
+    </span>
+  );
 
 // Clicking anywhere on a lead opens it, except on the controls inside it.
 const openOnClick = (lead, onOpen) => (e) => {
@@ -90,9 +104,12 @@ const LeadsTable = ({
             <div className="flex items-start gap-3">
               {canManage && <label className="-m-2 p-2 pt-2.5">{checkbox(lead)}</label>}
               <div className="min-w-0 flex-1">
-                <button type="button" onClick={() => onOpen(lead)} className="block max-w-full truncate font-semibold">
-                  {leadName(lead)}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button type="button" onClick={() => onOpen(lead)} className="min-w-0 truncate font-semibold">
+                    {leadName(lead)}
+                  </button>
+                  <ReminderBell lead={lead} />
+                </div>
                 <p className="mt-0.5 truncate text-[13px] text-muted">
                   {hasPhone(lead.phone) ? lead.phone : lead.email || lead.company || "No contact details"}
                 </p>
@@ -164,13 +181,16 @@ const LeadsTable = ({
                 <div className="flex items-center gap-3">
                   <Avatar name={leadName(lead)} />
                   <div className="min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => onOpen(lead)}
-                      className="block max-w-full truncate rounded font-semibold"
-                    >
-                      {leadName(lead)}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpen(lead)}
+                        className="min-w-0 truncate rounded font-semibold"
+                      >
+                        {leadName(lead)}
+                      </button>
+                      <ReminderBell lead={lead} />
+                    </div>
                     <p className="truncate text-[13px] text-muted">{lead.email || lead.company || "No email"}</p>
                   </div>
                 </div>

@@ -8,9 +8,14 @@ import Sheet from "@/components/ui/Sheet";
 import { formatDateTime } from "@/utils/formatDate";
 import { lastContact, leadName } from "@/utils/leadText";
 import { hasPhone } from "@/utils/phone";
+import { useRemindersChanged } from "@/utils/reminders";
 import LeadFormModal from "./LeadFormModal";
 import LeadNotes from "./LeadNotes";
+import LeadReminder from "./LeadReminder";
 import StatusSelect from "./StatusSelect";
+
+// Changing a lead to one of these usually means there is a next call to plan.
+const PLAN_NEXT_CALL = ["call_back", "follow_up"];
 
 const Detail = ({ label, children }) => (
   <div className="min-w-0">
@@ -35,6 +40,7 @@ const LeadPanel = ({ leadId, leadIds, onOpen, onClose, statuses, sources, canMan
   const [lead, setLead] = useState(null);
   const [failed, setFailed] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isAddingReminder, setIsAddingReminder] = useState(false);
   const [saving, setSaving] = useState(false);
   const wantedId = useRef(null);
 
@@ -56,8 +62,11 @@ const LeadPanel = ({ leadId, leadIds, onOpen, onClose, statuses, sources, canMan
     setLead(null);
     setFailed(false);
     setIsEditOpen(false);
+    setIsAddingReminder(false);
     fetchLead(leadId);
   }, [leadId, fetchLead]);
+
+  useRemindersChanged(() => leadId && fetchLead(leadId));
 
   const refresh = () => Promise.all([fetchLead(lead.id), onChanged()]);
 
@@ -118,9 +127,14 @@ const LeadPanel = ({ leadId, leadIds, onOpen, onClose, statuses, sources, canMan
                   status={lead.LeadStatus}
                   options={statuses}
                   align="end"
-                  onChange={(status) => save({ status_id: status.value }, "Status updated")}
+                  onChange={(status) => {
+                    save({ status_id: status.value }, "Status updated");
+                    if (PLAN_NEXT_CALL.includes(status.code) && !lead.remind_at) setIsAddingReminder(true);
+                  }}
                 />
               </div>
+
+              <LeadReminder lead={lead} isAdding={isAddingReminder} onAddingChange={setIsAddingReminder} />
 
               <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl bg-raised p-4">
                 <Detail label="Phone">
