@@ -190,6 +190,9 @@ const ManagerLeads = () => {
           label: u.full_name ? `${u.full_name} (${u.email})` : u.email,
         }));
         setAssigneeOptions(options);
+        // A saved filter may name someone who has since left the team.
+        const isListed = (id) => options.some((option) => option.value === Number(id));
+        setAssigneeIds((ids) => (ids.every(isListed) ? ids : ids.filter(isListed)));
       }
     } catch {
       Notification.error("Failed to fetch assignees");

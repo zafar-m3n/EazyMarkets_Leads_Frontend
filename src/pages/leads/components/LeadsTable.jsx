@@ -252,25 +252,16 @@ const LeadsTable = ({
   // =========================
   // Assignment targets
   // =========================
-  const teamSet = useMemo(
-    () => new Set((managers || []).filter((u) => Number(u.role_id) !== ROLE.ADMIN).map((u) => u.id)),
-    [managers],
-  );
-
   const dropdownTargets = useMemo(() => managers || [], [managers]);
 
   // =========================
   // Permission to open dropdowns
   // =========================
   const canReassign = (lead) => {
-    if (mode === "admin") return true;
+    if (mode === "admin" || mode === "manager") return true;
 
     const current = lead?.assignee;
     if (!current) return false;
-
-    if (mode === "manager") {
-      return teamSet.has(current.id);
-    }
 
     if (mode === "sales") {
       if (!selfId) return false;

@@ -50,12 +50,6 @@ const getUsers = async (params = {}) => {
   });
 };
 
-const getUserById = async (id) => {
-  return await instance.apiClient.get(`/api/v1/users/${id}`, {
-    headers: instance.defaultHeaders(),
-  });
-};
-
 const updateUser = async (id, data) => {
   // { full_name?, email?, phone?, avatar_url?, role_id?, is_active? }
   return await instance.apiClient.put(`/api/v1/users/${id}`, data, {
@@ -98,12 +92,6 @@ const getManagers = async () => {
   });
 };
 
-const getTeamMembers = async (teamId) => {
-  return await instance.apiClient.get(`/api/v1/supports/teams/${teamId}/members`, {
-    headers: instance.defaultHeaders(),
-  });
-};
-
 const getUnassignedSalesReps = async () => {
   return await instance.apiClient.get("/api/v1/supports/users/sales/unassigned", {
     headers: instance.defaultHeaders(),
@@ -111,12 +99,6 @@ const getUnassignedSalesReps = async () => {
 };
 const getUnassignedManagers = async () => {
   return await instance.apiClient.get("/api/v1/supports/users/managers/unassigned", {
-    headers: instance.defaultHeaders(),
-  });
-};
-
-const getManagersAndAdmins = async () => {
-  return await instance.apiClient.get("/api/v1/supports/users/managers-admins", {
     headers: instance.defaultHeaders(),
   });
 };
@@ -176,19 +158,6 @@ const deleteTeam = async (id) => {
   });
 };
 
-const addMemberToTeam = async (id, data) => {
-  // data: { user_id }
-  return await instance.apiClient.post(`/api/v1/teams/${id}/members`, data, {
-    headers: instance.defaultHeaders(),
-  });
-};
-
-const removeMemberFromTeam = async (id, userId) => {
-  return await instance.apiClient.delete(`/api/v1/teams/${id}/members/${userId}`, {
-    headers: instance.defaultHeaders(),
-  });
-};
-
 /* ========================== */
 /* Lead Functions             */
 /* ========================== */
@@ -230,12 +199,6 @@ const deleteLead = async (id) => {
 const assignLead = async (id, data) => {
   // { assignee_id }
   return await instance.apiClient.post(`/api/v1/leads/${id}/assign`, data, {
-    headers: instance.defaultHeaders(),
-  });
-};
-
-const getLeadAssignments = async (id) => {
-  return await instance.apiClient.get(`/api/v1/leads/${id}/assignments`, {
     headers: instance.defaultHeaders(),
   });
 };
@@ -491,7 +454,6 @@ const privateAPI = {
   // Users (admin only)
   createUser,
   getUsers,
-  getUserById,
   updateUser,
   deleteUser,
 
@@ -500,10 +462,8 @@ const privateAPI = {
   getLeadStatuses,
   getLeadSources,
   getManagers,
-  getTeamMembers,
   getUnassignedSalesReps,
   getUnassignedManagers,
-  getManagersAndAdmins,
   getAssignableUsersForManager,
   getMyManager,
   getAssignees,
@@ -514,8 +474,6 @@ const privateAPI = {
   getTeamById,
   updateTeam,
   deleteTeam,
-  addMemberToTeam,
-  removeMemberFromTeam,
 
   // Leads
   createLead,
@@ -524,7 +482,6 @@ const privateAPI = {
   updateLead,
   deleteLead,
   assignLead,
-  getLeadAssignments,
   updateLeadNote,
   deleteLeadNote,
 
