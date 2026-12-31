@@ -326,38 +326,18 @@ const AdminReports = () => {
     bySource: [],
   };
 
-  const agentPerformance = reportData?.cards?.agentPerformance ||
-    reportData?.cards?.monthlyPerformance || {
-      statuses: [],
-      sources: [],
-      agents: [],
-    };
+  const agentPerformance = reportData?.cards?.agentPerformance || {
+    statuses: [],
+    sources: [],
+    agents: [],
+  };
 
   const agents = Array.isArray(agentPerformance.agents) ? agentPerformance.agents : [];
 
-  const getAgentCustomers = (agent) => {
-    if (!agent || !Array.isArray(agent.status_counts)) return 0;
+  const totalCalls = callStats.totalCalls || 0;
+  const totalCustomers = salesFromCalls.totalCustomers || 0;
 
-    const customer = agent.status_counts.find(
-      (status) => String(status.status_value || "").toLowerCase() === "customer",
-    );
-
-    return customer ? Number(customer.count) || 0 : 0;
-  };
-
-  const totalCallsFromPerformance = agents.reduce(
-    (sum, agent) => sum + (Number(agent.calls_this_period) || Number(agent.calls_this_month) || 0),
-    0,
-  );
-
-  const totalCustomersFromPerformance = agents.reduce((sum, agent) => sum + getAgentCustomers(agent), 0);
-
-  const totalCalls = totalCallsFromPerformance || callStats.totalCalls || 0;
-  const totalCustomers = salesFromCalls.totalCustomers || totalCustomersFromPerformance || 0;
-
-  const activeAgentsCount = agents.filter(
-    (agent) => Number(agent.calls_this_period) > 0 || Number(agent.calls_this_month) > 0,
-  ).length;
+  const activeAgentsCount = agents.filter((agent) => Number(agent.calls_this_period) > 0).length;
 
   const totalCallsFromSources = callsBySource.reduce((sum, src) => sum + (Number(src.call_count) || 0), 0);
 
@@ -399,13 +379,13 @@ const AdminReports = () => {
       }
 
       case "total_calls":
-        return Number(row.calls_this_period) || Number(row.calls_this_month) || 0;
+        return Number(row.calls_this_period) || 0;
 
       case "customers":
-        return getAgentCustomers(row);
+        return Number(row.conversions_this_period) || 0;
 
       case "conversion_rate": {
-        const calls = Number(row.calls_this_period) || Number(row.calls_this_month) || 0;
+        const calls = Number(row.calls_this_period) || 0;
         const rate = Number(row.conversion_rate) || 0;
 
         if (!calls || !rate) return "-";
@@ -672,7 +652,7 @@ const AdminReports = () => {
               <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-4">
                 <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Calls by Source</h2>
                 <p className="mt-3 text-3xl font-bold text-gray-900">{totalCallsFromSources}</p>
-                <p className="mt-1 text-xs text-gray-500">Calls with a tracked source</p>
+                <p className="mt-1 text-xs text-gray-500">All calls, grouped by the lead's source</p>
 
                 <div className="mt-4 space-y-2 max-h-40 overflow-y-auto">
                   {callsBySource.length === 0 && (
@@ -697,7 +677,7 @@ const AdminReports = () => {
               </div>
 
               <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-4">
-                <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Sales from Calls</h2>
+                <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Sales</h2>
                 <p className="mt-3 text-3xl font-bold text-gray-900">{totalCustomers}</p>
                 <p className="mt-1 text-xs text-gray-500">
                   Leads converted to <span className="font-semibold">Customer</span> in the selected period
@@ -705,7 +685,7 @@ const AdminReports = () => {
 
                 <div className="mt-4 space-y-2 max-h-40 overflow-y-auto">
                   {(!salesFromCalls.bySource || salesFromCalls.bySource.length === 0) && (
-                    <p className="text-xs text-gray-400">No customers from calls for this period yet.</p>
+                    <p className="text-xs text-gray-400">No customers for this period yet.</p>
                   )}
 
                   {salesFromCalls.bySource?.map((src) => {

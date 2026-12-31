@@ -56,7 +56,7 @@ const SalesDashboard = () => {
     for (let i = 13; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().slice(0, 10); // YYYY-MM-DD
+      const key = d.toLocaleDateString("en-CA", { timeZone: "UTC" }); // YYYY-MM-DD, same day as the server
       out.push({ day: key, count: map.get(key) ?? 0 });
     }
     return out;

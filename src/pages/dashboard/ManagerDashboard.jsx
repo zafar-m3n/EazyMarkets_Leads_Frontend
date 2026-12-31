@@ -156,7 +156,8 @@ const ManagerDashboard = () => {
               name: [l.first_name, l.last_name].filter(Boolean).join(" ") || "-",
               email: l.email || "-",
               company: l.company || "-",
-              status: l?.LeadStatus?.value || l?.LeadStatus?.label || "-",
+              status: l?.LeadStatus?.label || "-",
+              status_value: l?.LeadStatus?.value,
               source: l?.LeadSource?.value || l?.LeadSource?.label || "-",
               created_at: l.created_at,
             }))}
@@ -165,7 +166,7 @@ const ManagerDashboard = () => {
               switch (col.key) {
                 case "status":
                   return (
-                    <Badge text={row.status} color={getStatusColor(row.status)} size="sm" rounded="rounded" />
+                    <Badge text={row.status} color={getStatusColor(row.status_value)} size="sm" rounded="rounded" />
                   );
                 case "source":
                   return (
@@ -190,10 +191,8 @@ const ManagerDashboard = () => {
               lead_name: [a?.Lead?.first_name, a?.Lead?.last_name].filter(Boolean).join(" ") || "-",
               email: a?.Lead?.email || "-",
               company: a?.Lead?.company || "-",
-              status:
-                a?.Lead?.LeadStatus?.value ||
-                a?.Lead?.LeadStatus?.label ||
-                "-",
+              status: a?.Lead?.LeadStatus?.label || "-",
+              status_value: a?.Lead?.LeadStatus?.value,
               source:
                 a?.Lead?.LeadSource?.value ||
                 a?.Lead?.LeadSource?.label ||
@@ -204,7 +203,7 @@ const ManagerDashboard = () => {
             renderCell={(row, col) => {
               switch (col.key) {
                 case "status":
-                  return <Badge text={row.status} color={getStatusColor(row.status)} size="sm" rounded="rounded" />;
+                  return <Badge text={row.status} color={getStatusColor(row.status_value)} size="sm" rounded="rounded" />;
                 case "source":
                   return <Badge text={row.source} color={getSourceColor(row.source)} size="sm" rounded="rounded" />;
                 case "assigned_at":
